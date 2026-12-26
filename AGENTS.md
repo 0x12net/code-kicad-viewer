@@ -28,6 +28,7 @@ extension.js     extension host: custom editors, reading files
 media/           webview: viewer, panels, CSV table, KiCanvas build
 syntaxes/        grammars and language settings
 icons/           file icons
+docs/            screenshots of README.md, not part of the extension
 test/            unit tests (node --test)
 scripts/         check.sh, status.sh, package.sh, lint.js, patch-kicanvas.js, git-hooks/
 PLAN.md          open work and backlog (the only task list)

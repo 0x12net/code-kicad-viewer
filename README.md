@@ -2,6 +2,10 @@
 
 Compact, offline, read-only viewer for KiCad files in Code (Code - OSS and its relatives).
 
+![A board with the layer list](docs/board.png)
+
+![A schematic with the BOM: the parts of the selected row are highlighted](docs/schematic.png)
+
 | File | What you see |
 |---|---|
 | `.kicad_sch` | Schematic with its sub-sheets (folder icon on the right) |
@@ -137,3 +141,4 @@ MIT. Includes [KiCanvas](https://github.com/theacodes/kicanvas) (MIT, `media/kic
 and a subset of [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0).
 The wDark theme is by Jan Vykydal (CC0 1.0).
 File icons are from [KiCad](https://gitlab.com/kicad/code/kicad), CC BY-SA 4.0 (`icons/LICENSE.md`).
+The screenshots in `docs/` show the `pic_programmer` demo of KiCad and are under CC BY-SA 4.0 like the demo.
