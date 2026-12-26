@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, 
 globalThis.MutationObserver = class { constructor(run) { this.run = run; } observe(bar) { bar.changed = this.run; } };
 let painter;
 globalThis.KicadColors = { hook: (viewer, wrap) => { wrap({}, painter, "PinInstance"); wrap({}, {}, "Wire"); } };
-const { arrange, attach, focus, keepWidth, install, extendProperties } = require("../media/symbols.js");
+const { openPanel, arrange, attach, focus, keepWidth, install, extendProperties } = require("../media/symbols.js");
 const { pinType } = require("../media/common.js");
 const c = require("../media/convert.js");
 
@@ -76,6 +76,15 @@ test("properties are open at first, then the panel of the symbol before", () => 
   second.change_activity(null);
   arrange(third, second);
   assert.deepEqual([third.bar.activity, third.bar.style.width], [null, undefined]); // stays collapsed
+});
+
+test("a footprint opens its properties too, and keeps the panel after a save", () => {
+  const first = app("layers"), saved = app("layers");
+  openPanel(first);
+  assert.equal(first.bar.activity, "properties");
+  first.change_activity("objects");
+  openPanel(saved, first);
+  assert.equal(saved.bar.activity, "objects");
 });
 
 test("the list keeps its place and focus in the next symbol", () => {

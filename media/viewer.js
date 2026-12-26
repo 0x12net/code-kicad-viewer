@@ -103,7 +103,7 @@
         side.hidden = true; // it moves into the side bar, so frame the symbol without it
       }
       globalThis.KicadSymbols.arrange(app, current?.app, inUse ? "symbols" : "properties");
-    }
+    } else if (view) globalThis.KicadSymbols.openPanel(app, current?.app);
     await frame();
     await frame();
     if (embed !== pending) return;

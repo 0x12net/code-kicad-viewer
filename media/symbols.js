@@ -37,13 +37,18 @@
     shown.side.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }
 
-  /** Open the panel that was open for the symbol before, or else `first`. Has to come before the view is framed. */
-  function arrange(app, before, first = "properties") {
+  /** Open the panel that was open in the view before, or else `first`. Has to come before the view is framed. */
+  function openPanel(app, before, first = "properties") {
+    const old = before && barOf(before);
+    app.change_activity(old ? old.activity : first);
+  }
+
+  /** The same for a symbol, whose side bar also has a width of its own. */
+  function arrange(app, before, first) {
     const bar = barOf(app);
     if (!bar) return;
     new MutationObserver(() => onOpen(app, bar)).observe(bar, { subtree: true, attributes: true, attributeFilter: ["active"] });
-    const old = before && barOf(before);
-    app.change_activity(old ? old.activity : first);
+    openPanel(app, before, first);
     applyWidth(bar);
   }
 
@@ -136,7 +141,7 @@
     label.after(table);
   }
 
-  const api = { arrange, attach, focus, keepWidth, install, extendProperties };
+  const api = { openPanel, arrange, attach, focus, keepWidth, install, extendProperties };
   if (typeof module !== "undefined") module.exports = api;
   else {
     globalThis.KicadSymbols = api;

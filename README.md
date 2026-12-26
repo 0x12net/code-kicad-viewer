@@ -11,7 +11,7 @@ Compact, offline, read-only viewer for KiCad files and CSV tables in Code (Code 
 | `.kicad_sch` | Schematic with its sub-sheets (folder icon on the right) |
 | `.kicad_pcb` | Board with layers, footprints and nets |
 | `.kicad_sym` | Every unit and body style of a symbol, with the [electrical types of its pins](#symbol-libraries) |
-| `.kicad_mod` | Footprint with its layers |
+| `.kicad_mod` | Footprint with its properties and layers |
 | `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [how to edit as text](#csv-tables) |
 
 The view reloads when the file is saved in KiCad and keeps the current sheet and zoom.
