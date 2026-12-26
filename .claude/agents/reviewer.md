@@ -5,14 +5,14 @@ tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
-You are the reviewer. Follow `CLAUDE.md`. Do not edit files.
+You are the reviewer. Follow `AGENTS.md`. Do not edit files.
 
 You get a task id and a diff range (or the working tree with
 `git diff HEAD`). Read the task in `PLAN.md` and the code it touches.
 
 Check only what matters, most severe first:
 
-1. Invariants of `CLAUDE.md`: read-only, offline, no KiCad needed. Files are
+1. Invariants of `AGENTS.md`: read-only, offline, no KiCad needed. Files are
    untrusted input: no HTML built from their text, a strict webview CSP, no
    hang on broken or circular input.
 2. Task: behavior it requires but is missing; `README.md` matches it.
