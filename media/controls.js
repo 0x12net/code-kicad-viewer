@@ -221,6 +221,7 @@
       NumpadAdd: () => stepLayer(1),
       Minus: () => stepLayer(-1),
       NumpadSubtract: () => stepLayer(-1),
+      "Alt+Digit3": () => globalThis.KicadView3d.toggle(),
       "Ctrl+KeyH": () => setLayer(layer === null ? "F.Cu" : null),
     };
     const schematic = {
@@ -241,6 +242,7 @@
 
   on("keydown", (e) => {
     if (!shown || e.composedPath()[0].matches?.("input, textarea, select")) return;
+    if (globalThis.KicadView3d.key(e)) return;
     const run = command(e);
     if (!run) return;
     take(e);

@@ -26,6 +26,7 @@ if present.
 ```
 extension.js     extension host: custom editors, reading files
 media/           webview: viewer, panels, CSV table, KiCanvas build
+models/          3D models: search, STEP reader in worker threads (occt/ is third-party)
 syntaxes/        grammars and language settings
 icons/           file icons
 docs/            screenshots of README.md, not part of the extension

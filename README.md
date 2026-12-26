@@ -9,9 +9,9 @@ Compact, offline, read-only viewer for KiCad files and CSV tables in Code (Code 
 | File | What you see |
 |---|---|
 | `.kicad_sch` | Schematic with its sub-sheets (folder icon on the right) |
-| `.kicad_pcb` | Board with layers, footprints and nets |
+| `.kicad_pcb` | Board with layers, footprints and nets, also in [3D](#3d-view) |
 | `.kicad_sym` | Every unit and body style of a symbol, with the [electrical types of its pins](#symbol-libraries) |
-| `.kicad_mod` | Footprint with its properties and layers |
+| `.kicad_mod` | Footprint with its properties and layers, also in [3D](#3d-view) |
 | `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [how to edit as text](#csv-tables) |
 
 The view reloads when the file is saved in KiCad and keeps the current sheet and zoom.
@@ -33,7 +33,7 @@ When switched on, the corner shows the position of the selected component, or of
 The settings icon also has switches for the coordinates, the zoom buttons and the flip view button, all off at first.
 The *Objects* panel of a board sets how opaque tracks, vias, pads, holes, zones, the grid and the page are; zones, grid and page start at 50 %.
 Its switches *Values* and *References* hide these texts of the footprints on every layer, as in KiCad.
-These choices are remembered by Code for this viewer, for all windows; they are not part of `settings.json`.
+These choices are remembered by Code for this viewer, for all windows; they are not part of `settings.json`, except the [folders of 3D models](#3d-view).
 
 | Input | Action |
 |---|---|
@@ -58,6 +58,32 @@ A library with several symbols opens with the list, a single symbol with its pro
 In a folder library (`.kicad_symdir`) the parent of a derived symbol is read from its own file next to the opened one.
 
 The pins listed in *Properties*, also for a symbol of a schematic, come with their electrical types.
+
+## 3D view
+
+The *3D* button on the right of a board or a footprint (Alt+3) shows it in 3D, with the components from their STEP models.
+
+| Input | Action |
+|---|---|
+| Left button drag | Turn |
+| Middle or right button drag, Shift+left | Pan |
+| Wheel, F1, F2 | Zoom |
+| Z / Shift+Z / Home | From above / from below / tilted |
+| Esc, Alt+3, *3D* button | Back to the drawing |
+
+The models are searched in a list of folders, from top to bottom. It starts with the places where KiCad installs its
+models (KiCad 10 on Windows; another version has its own folder). The table *3D models* under the settings icon of a board or footprint removes folders and adds others;
+Code stores the list in its settings:
+
+```json
+"kicadViewer.modelFolders": ["/usr/share/kicad/3dmodels", "~/kicad/my-models"]
+```
+
+Path variables of KiCad are not looked up: for `${MY_MODELS}/Library.3dshapes/part.step` add the folder that holds
+`Library.3dshapes`, or that of `part.step` itself. Only `${KIPRJMOD}`, the folder of the project, and full paths work
+without the list. What was not found is listed at the bottom of the view.
+The path of a model as the footprint has it is among its *Properties*.
+Colours of solder mask and silkscreen are those of the board stackup.
 
 ## Net class colours
 
@@ -131,6 +157,8 @@ If another extension also opens KiCad files, choose one in the settings:
 
 - Drawing is done by KiCanvas, which is in alpha: use KiCad itself to check a design.
 - Net class line widths and styles are not shown, only colours.
+- 3D models are read from STEP files only (`.step`, `.stp`, `.stpz`); for a `.wrl` the STEP file next to it is used.
+  Models embedded in a board, blind vias and solder paste are not shown in 3D.
 - Zones are shown as last filled in KiCad.
 - A sub-sheet opened on its own shows only itself and the sheets below it.
 - A schematic that repeats its sheets thousands of times opens without a BOM, net highlight and net class colours.
@@ -150,6 +178,7 @@ A release is a tag `vX.Y.Z`: CI builds the extension with that version and attac
 `media/kicanvas.js` is a build from <https://kicanvas.org/kicanvas/kicanvas.js> with two changes made by
 `node scripts/patch-kicanvas.js`: its theme list also takes the themes of `media/themes.js`, and arcs are drawn to
 their ends.
+`models/occt/` holds the unchanged files of the npm package `occt-import-js`; it can be replaced by another build.
 `media/convert.js` adapts KiCad 10 files and wraps symbols and footprints for it.
 
 ## Licenses
@@ -159,6 +188,7 @@ The extension is under the [MIT license](LICENSE). It includes work of others:
 | Part | Source | License |
 |---|---|---|
 | Drawing engine | [KiCanvas](https://github.com/theacodes/kicanvas) | [MIT](media/kicanvas-LICENSE.md) |
+| STEP reader | [occt-import-js](https://github.com/kovacsv/occt-import-js) 0.0.23 with [Open CASCADE](https://dev.opencascade.org) | LGPL 2.1 ([reader](models/occt/license.occt-import-js.txt), [Open CASCADE](models/occt/license.occt.txt)) |
 | Button icons | [Material Symbols](https://github.com/google/material-design-icons), a subset | Apache 2.0 |
 | File icons | [KiCad](https://gitlab.com/kicad/code/kicad) | [CC BY-SA 4.0](icons/LICENSE.md) |
 | wDark theme | [Jan Vykydal](https://github.com/pointhi/kicad-color-schemes) | CC0 1.0 |

@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, 
 // What media/colors.js does: let `wrap` change the painters of the viewer.
 let painters = {};
 globalThis.KicadColors = { hook: (viewer, wrap) => { for (const name in painters) wrap({}, painters[name], name); } };
-const { install, attach, opacity, fieldOf, extendPanel, onStorage } = require("../media/objects.js");
+const { install, attach, opacity, fieldOf, extendPanel, extendProperties, onStorage } = require("../media/objects.js");
 
 /** A viewer that, like KiCanvas, makes new opaque layers whenever it paints. */
 function board() {
@@ -110,6 +110,19 @@ test("the panel shows the stored choices and stores new ones", () => {
   boxes.Values.change(true);
   assert.equal(stored.get("kicadViewer:values"), "true");
   assert.equal(painted, 1);
+});
+
+test("the properties of a footprint list its 3D models", () => {
+  globalThis.document = { createElement: () => ({ style: {}, setAttribute(k, v) { this[k] = v; } }) };
+  const show = (selected_item) => {
+    let added = [];
+    extendProperties({ querySelector: () => ({ before: (...nodes) => { added = nodes; } }) }, { selected_item });
+    return added.map((n) => n.name ?? n.textContent);
+  };
+  assert.deepEqual(show({ pads: [], models: [{ filename: "${A}/<b>.step" }, { filename: "c.wrl", hide: true }] }),
+    ["3D model", "${A}/<b>.step", "c.wrl (hidden)"]);
+  assert.deepEqual(show({ pads: [] }), ["3D model", "none"]);
+  assert.deepEqual(show(undefined), []);
 });
 
 test("a change in another tab applies here", () => {

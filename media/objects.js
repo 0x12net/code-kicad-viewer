@@ -1,4 +1,4 @@
-// The Objects panel of a board: its choices are remembered and outlive a repaint.
+// The Objects panel of a board: its choices are remembered and outlive a repaint. And the 3D models in the properties.
 "use strict";
 (() => {
   // Named like the sliders of KiCanvas. `layers` is the method of its layer set that lists them.
@@ -86,6 +86,23 @@
     }
   }
 
+  /** List the paths of the 3D models in the properties of a footprint, each on a line of its own: they are long. */
+  function extendProperties(content, { selected_item: item }) {
+    const before = content.querySelector('kc-ui-property-list-item[name="Fabrication attributes"]');
+    if (!item?.pads || !before) return;
+    const label = document.createElement("kc-ui-property-list-item");
+    label.className = "label";
+    label.setAttribute("name", "3D model");
+    const models = (item.models ?? []).map((m) => (m.hide ? `${m.filename} (hidden)` : m.filename));
+    const lines = (models.length ? models : ["none"]).map((text) => {
+      const line = document.createElement("span");
+      line.textContent = line.title = text;
+      line.style.cssText = "grid-column: 1 / -1; padding: 0.2em; background: var(--bg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all;";
+      return line;
+    });
+    before.before(label, ...lines);
+  }
+
   /** Something was changed in another tab. */
   function onStorage({ key }) {
     if (!shown) return;
@@ -97,11 +114,12 @@
     if (panel?.shadowRoot?.childElementCount) panel.update();
   }
 
-  const api = { install, attach, opacity, fieldOf, extendPanel, onStorage };
+  const api = { install, attach, opacity, fieldOf, extendPanel, extendProperties, onStorage };
   if (typeof module !== "undefined") module.exports = api;
   else {
     globalThis.KicadObjects = api;
     globalThis.KicadPanel.extend("kc-board-objects-panel", extendPanel);
+    globalThis.KicadPanel.extend("kc-board-properties-panel", extendProperties);
     window.addEventListener("storage", onStorage);
   }
 })();

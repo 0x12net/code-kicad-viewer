@@ -36,6 +36,7 @@
     "logo.png",
     "icons/**",
     "media/**",
+    "models/**",
     "syntaxes/**",
     "README.md",
     "LICENSE"
@@ -51,6 +52,27 @@
     "package": "scripts/package.sh"
   },
   "contributes": {
+    "configuration": {
+      "title": "KiCad Viewer",
+      "properties": {
+        "kicadViewer.modelFolders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "/usr/share/kicad/3dmodels",
+            "/usr/local/share/kicad/3dmodels",
+            "/var/lib/flatpak/runtime/org.kicad.KiCad.Library.Packages3D/x86_64/stable/active/files/3dmodels",
+            "~/.local/share/flatpak/runtime/org.kicad.KiCad.Library.Packages3D/x86_64/stable/active/files/3dmodels",
+            "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels",
+            "C:\\Program Files\\KiCad\\10.0\\share\\kicad\\3dmodels"
+          ],
+          "scope": "machine",
+          "markdownDescription": "Folders in which the 3D view looks for the STEP models of footprints, in this order. The defaults are where KiCad installs its models. `~` is the home folder."
+        }
+      }
+    },
     "customEditors": [
       {
         "viewType": "kicadViewer.view",

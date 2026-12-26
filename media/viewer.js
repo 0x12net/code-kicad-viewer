@@ -152,6 +152,7 @@
     globalThis.KicadObjects.attach(app);
     globalThis.KicadBom.attach(app);
     globalThis.KicadControls.attach({ app, view, same: Boolean(keep) });
+    globalThis.KicadView3d.attach(app, key, view);
     say();
     document.body.dataset.shown = key;
   }
@@ -200,6 +201,8 @@
     return show(files.map((f) => ({ name: f.name, text: adapt(convert.checkComplete(f.text)) })), { key: name, project });
   }
 
+  globalThis.KicadView3d.connect((message) => vscode.postMessage(message));
+
   const guard = async (fn) => { try { await fn(); } catch (e) { fail(e); } };
 
   search.addEventListener("input", renderList);
@@ -220,6 +223,7 @@
   window.addEventListener("message", ({ data }) => {
     if (data?.type === "files") guard(() => open(data.files, data.project));
     if (data?.type === "error") fail(data.message);
+    globalThis.KicadView3d.receive(data);
   });
   window.addEventListener("load", () => vscode.postMessage({ type: "ready" }));
 })();
