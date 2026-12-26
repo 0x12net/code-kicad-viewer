@@ -1,0 +1,158 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "KiCad",
+  "scopeName": "source.kicad",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#property"
+    },
+    {
+      "include": "#head"
+    },
+    {
+      "include": "#uuid"
+    },
+    {
+      "include": "#layer"
+    },
+    {
+      "include": "#data"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#boolean"
+    },
+    {
+      "include": "#atom"
+    },
+    {
+      "include": "#bracket"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.kicad",
+      "match": "^\\s*#.*$"
+    },
+    "property": {
+      "comment": "(property \"Name\" \"value\": the name stands out from the value",
+      "match": "(\\()\\s*(property)\\s+(?:(private)\\s+)?(\"(?:[^\"\\\\]|\\\\.)*\")",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.parens.begin.kicad"
+        },
+        "2": {
+          "name": "keyword.control.kicad"
+        },
+        "3": {
+          "name": "storage.modifier.kicad"
+        },
+        "4": {
+          "name": "entity.name.type.property.kicad"
+        }
+      }
+    },
+    "head": {
+      "patterns": [
+        {
+          "match": "(\\()\\s*(design_block_lib_table|hierarchical_label|kicad_symbol_lib|symbol_instances|kicad_worksheet|sheet_instances|embedded_files|filled_polygon|netclass_flag|sym_lib_table|fp_lib_table|global_label|fp_text_box|gr_text_box|lib_symbols|title_block|no_connect|table_cell|bus_alias|bus_entry|dimension|footprint|fp_circle|generated|gr_circle|kicad_pcb|kicad_sch|kicad_wks|net_class|rectangle|rule_area|fp_curve|gr_curve|junction|polyline|property|teardrop|text_box|barcode|fp_line|fp_poly|fp_rect|fp_text|gr_bbox|gr_line|gr_poly|gr_rect|gr_text|keepout|polygon|segment|stackup|textbox|bezier|bitmap|circle|fp_arc|gr_arc|layers|module|symbol|tbtext|group|image|label|model|point|setup|sheet|table|file|line|rect|text|wire|zone|arc|bus|lib|net|pad|pin|via)(?=[\\s()\"]|$)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "keyword.control.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\()\\s*([A-Za-z_][\\w.*-]*)(?=[\\s()\"]|$)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "entity.name.tag.kicad"
+            }
+          }
+        }
+      ]
+    },
+    "uuid": {
+      "name": "constant.other.uuid.kicad",
+      "match": "\"?\\b[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\\b\"?"
+    },
+    "layer": {
+      "name": "constant.other.layer.kicad",
+      "match": "\"(?:[FB*]|F&B|In\\d+|Edge|Dwgs|Cmts|Eco[12]|User)\\.(?:Cu|Mask|Paste|SilkS|Silkscreen|Adhes|Adhesive|CrtYd|Courtyard|Fab|Cuts|User|Drawings|Comments|Eco[12]|\\d+)\"|\"Margin\""
+    },
+    "data": {
+      "name": "string.unquoted.data.kicad",
+      "begin": "\\|",
+      "end": "\\|"
+    },
+    "string": {
+      "name": "string.quoted.double.kicad",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.kicad"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.kicad"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#variable"
+        }
+      ]
+    },
+    "escape": {
+      "name": "constant.character.escape.kicad",
+      "match": "\\\\."
+    },
+    "variable": {
+      "name": "variable.other.interpolated.kicad",
+      "match": "\\$\\{[^}\\\"]*\\}"
+    },
+    "number": {
+      "name": "constant.numeric.kicad",
+      "match": "(?<=[\\s(])[-+]?(?:0x[0-9A-Fa-f_]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)(?=[\\s()\"]|$)"
+    },
+    "boolean": {
+      "name": "constant.language.boolean.kicad",
+      "match": "(?<=[\\s(])(?:yes|no|true|false)(?=[\\s()\"]|$)"
+    },
+    "atom": {
+      "name": "constant.language.kicad",
+      "match": "(?<=[\\s(])[A-Za-z_*][\\w.*&+-]*(?=[\\s()\"]|$)"
+    },
+    "bracket": {
+      "patterns": [
+        {
+          "name": "punctuation.section.parens.begin.kicad",
+          "match": "\\("
+        },
+        {
+          "name": "punctuation.section.parens.end.kicad",
+          "match": "\\)"
+        }
+      ]
+    }
+  }
+}

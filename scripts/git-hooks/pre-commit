@@ -1,0 +1,11 @@
+#!/bin/sh
+# Every commit: no local files, checks of the whole tree (a few seconds).
+set -eu
+local_files=$(git diff --cached --name-only --diff-filter=ACMR |
+    grep -E '^(CLAUDE\.local\.md|\.local/|\.claude/settings\.local\.json)' || true)
+if [ -n "$local_files" ]; then
+    echo "pre-commit: local files must never be committed:" >&2
+    echo "$local_files" >&2
+    exit 1
+fi
+exec scripts/check.sh

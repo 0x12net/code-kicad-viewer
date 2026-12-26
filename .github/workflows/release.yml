@@ -1,0 +1,47 @@
+# A tag vX.Y.Z makes a release: the tag is the version of the extension.
+# It may be pushed with git or made by publishing a release on GitHub.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Project checks
+        run: scripts/check.sh
+      - name: Build the extension
+        run: |
+          scripts/package.sh "${TAG#v}"
+          cd dist && sha256sum -- *.vsix > SHA256SUMS
+      - name: Publish the release
+        run: |
+          # The text of the release: commit subjects since the previous tag.
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)
+          git log --reverse --format='- %s' "${previous:+$previous..}$TAG" > notes.md
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
+          fi
+          gh release upload "$TAG" dist/*.vsix dist/SHA256SUMS --clobber

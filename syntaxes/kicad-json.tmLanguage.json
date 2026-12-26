@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "KiCad Settings",
+  "scopeName": "source.json.kicad",
+  "patterns": [
+    {
+      "include": "source.json"
+    }
+  ]
+}

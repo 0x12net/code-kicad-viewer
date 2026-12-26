@@ -1,0 +1,60 @@
+@font-face { font-family: "Material Symbols Outlined"; src: url("icons.woff2") format("woff2"); }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body { display: flex; font-family: var(--vscode-font-family); color: var(--vscode-foreground); }
+[hidden] { display: none !important; }
+#stage { position: relative; flex: 1; min-width: 0; }
+#stage kicanvas-embed { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; background: none; }
+#stage kicanvas-embed.pending { visibility: hidden; }
+#side { width: 220px; display: flex; flex-direction: column; background: var(--vscode-sideBar-background); border-right: 1px solid var(--vscode-panel-border, transparent); }
+#search { margin: 8px; padding: 4px 6px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent); }
+#list { flex: 1; overflow: auto; outline: none; }
+#list div { padding: 3px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#list div:hover { background: var(--vscode-list-hoverBackground); }
+#list div[aria-selected="true"] { color: var(--vscode-list-activeSelectionForeground); background: var(--vscode-list-activeSelectionBackground); }
+#message { position: fixed; right: 12px; top: 12px; max-width: 60%; padding: 8px 12px; background: var(--vscode-editorWidget-background, #333); border: 1px solid var(--vscode-panel-border, #555); white-space: pre-wrap; z-index: 10; }
+
+/* Plain panels in the editor's colours instead of the KiCanvas gradients. */
+#stage kicanvas-embed {
+  --panel: var(--vscode-sideBar-background, #2b2b2b);
+  --text: var(--vscode-sideBar-foreground, var(--vscode-foreground, #ddd));
+  --line: var(--vscode-panel-border, #4a4a4a);
+  --hover: var(--vscode-list-hoverBackground, #3a3a3a);
+  --accent: var(--vscode-focusBorder, #4d7fc4);
+  --field: var(--vscode-input-background, #1f1f1f);
+  --bg: var(--panel); --fg: var(--text);
+  --activity-bar-bg: var(--panel); --activity-bar-fg: var(--text);
+  --activity-bar-active-bg: var(--hover); --activity-bar-active-fg: var(--text);
+  --resizer-bg: var(--line); --resizer-active-bg: var(--accent);
+  --scrollbar-bg: transparent; --scrollbar-hover-bg: transparent;
+  --scrollbar-fg: var(--vscode-scrollbarSlider-background, #6668);
+  --scrollbar-hover-fg: var(--vscode-scrollbarSlider-hoverBackground, #888a);
+  --scrollbar-active-fg: var(--vscode-scrollbarSlider-activeBackground, #aaa);
+  --panel-bg: var(--panel); --panel-fg: var(--text); --panel-border: 1px solid var(--line);
+  --panel-title-bg: var(--panel); --panel-title-fg: var(--text); --panel-title-border: 1px solid var(--line);
+  --panel-title-button-fg: var(--text); --panel-title-button-hover-bg: var(--hover);
+  --panel-subtitle-bg: var(--hover); --panel-subtitle-fg: var(--text);
+  --dropdown-bg: var(--panel); --dropdown-fg: var(--text);
+  --tooltip-bg: var(--panel); --tooltip-fg: var(--text); --tooltip-border: 1px solid var(--line);
+  --button-bg: var(--hover); --button-fg: var(--text);
+  --button-hover-bg: var(--accent); --button-hover-fg: #fff;
+  --button-selected-bg: var(--accent); --button-selected-fg: #fff;
+  --button-focus-outline: 1px solid var(--accent);
+  --button-outline-bg: var(--panel); --button-outline-fg: var(--text);
+  --button-outline-hover-bg: var(--hover); --button-outline-hover-fg: var(--text);
+  --button-toolbar-bg: var(--panel); --button-toolbar-fg: var(--text);
+  --button-toolbar-hover-bg: var(--hover); --button-toolbar-hover-fg: var(--text);
+  --button-toolbar-disabled-bg: var(--panel);
+  --button-toolbar-alt-bg: var(--panel); --button-toolbar-alt-fg: var(--text);
+  --button-toolbar-alt-hover-bg: var(--hover); --button-toolbar-alt-hover-fg: var(--text);
+  /* Pressed (flip view); KiCanvas spells the second name with two dashes. */
+  --button-toolbar-alt-disabled-bg: var(--text); --button--toolbar-alt-disabled-fg: var(--panel);
+  --button-menu-fg: var(--text); --button-menu-hover-fg: var(--accent);
+  --input-bg: var(--field); --input-fg: var(--vscode-input-foreground, var(--text)); --input-border: 1px solid var(--line);
+  --input-accent: var(--accent); --input-focus-outline: 1px solid var(--accent);
+  --input-placeholder: var(--vscode-input-placeholderForeground, #888);
+  --input-range-bg: var(--line); --input-range-fg: var(--text); --input-range-hover-bg: var(--accent);
+  --list-item-active-bg: var(--vscode-list-activeSelectionBackground, #4d7fc4);
+  --list-item-active-fg: var(--vscode-list-activeSelectionForeground, #fff);
+  --list-item-hover-bg: var(--hover); --list-item-hover-fg: var(--text);
+  --grid-outline: var(--line);
+}

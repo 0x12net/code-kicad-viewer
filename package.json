@@ -1,0 +1,315 @@
+{
+  "name": "code-kicad-viewer",
+  "displayName": "KiCad Viewer for Code",
+  "description": "Compact offline viewer for KiCad schematics, boards, symbol libraries and footprints",
+  "version": "0.0.0-dev",
+  "icon": "logo.png",
+  "publisher": "0x12net",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0x12net/code-kicad-viewer.git"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "kicad",
+    "schematic",
+    "pcb",
+    "symbol",
+    "footprint"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "files": [
+    "extension.js",
+    "logo.png",
+    "icons/**",
+    "media/**",
+    "syntaxes/**",
+    "README.md",
+    "LICENSE"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "scripts": {
+    "test": "node --test",
+    "package": "scripts/package.sh"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "kicadViewer.view",
+        "displayName": "KiCad Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.kicad_sch"
+          },
+          {
+            "filenamePattern": "*.kicad_pcb"
+          },
+          {
+            "filenamePattern": "*.kicad_sym"
+          },
+          {
+            "filenamePattern": "*.kicad_mod"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "kicadViewer.table",
+        "displayName": "CSV Table (KiCad Viewer)",
+        "selector": [
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "languages": [
+      {
+        "id": "kicad-project",
+        "aliases": [
+          "KiCad Project"
+        ],
+        "extensions": [
+          ".kicad_pro"
+        ],
+        "icon": {
+          "light": "./icons/kicad-project-light.png",
+          "dark": "./icons/kicad-project-dark.png"
+        },
+        "configuration": "./syntaxes/kicad-json.language.json"
+      },
+      {
+        "id": "kicad-schematic",
+        "aliases": [
+          "KiCad Schematic"
+        ],
+        "extensions": [
+          ".kicad_sch"
+        ],
+        "icon": {
+          "light": "./icons/kicad-schematic-light.png",
+          "dark": "./icons/kicad-schematic-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-pcb",
+        "aliases": [
+          "KiCad Board"
+        ],
+        "extensions": [
+          ".kicad_pcb"
+        ],
+        "icon": {
+          "light": "./icons/kicad-pcb-light.png",
+          "dark": "./icons/kicad-pcb-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-symbol",
+        "aliases": [
+          "KiCad Symbol Library"
+        ],
+        "extensions": [
+          ".kicad_sym"
+        ],
+        "icon": {
+          "light": "./icons/kicad-symbol-light.png",
+          "dark": "./icons/kicad-symbol-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-footprint",
+        "aliases": [
+          "KiCad Footprint"
+        ],
+        "extensions": [
+          ".kicad_mod"
+        ],
+        "icon": {
+          "light": "./icons/kicad-footprint-light.png",
+          "dark": "./icons/kicad-footprint-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-worksheet",
+        "aliases": [
+          "KiCad Drawing Sheet"
+        ],
+        "extensions": [
+          ".kicad_wks"
+        ],
+        "icon": {
+          "light": "./icons/kicad-worksheet-light.png",
+          "dark": "./icons/kicad-worksheet-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-rules",
+        "aliases": [
+          "KiCad Design Rules"
+        ],
+        "extensions": [
+          ".kicad_dru"
+        ],
+        "icon": {
+          "light": "./icons/kicad-settings-light.png",
+          "dark": "./icons/kicad-settings-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-library-table",
+        "aliases": [
+          "KiCad Library Table"
+        ],
+        "filenames": [
+          "fp-lib-table",
+          "sym-lib-table",
+          "design-block-lib-table"
+        ],
+        "icon": {
+          "light": "./icons/kicad-settings-light.png",
+          "dark": "./icons/kicad-settings-dark.png"
+        },
+        "configuration": "./syntaxes/kicad.language.json"
+      },
+      {
+        "id": "kicad-settings",
+        "aliases": [
+          "KiCad Settings"
+        ],
+        "extensions": [
+          ".kicad_prl",
+          ".kicad_jobset",
+          ".kicad_dbl",
+          ".kicad_httplib"
+        ],
+        "icon": {
+          "light": "./icons/kicad-settings-light.png",
+          "dark": "./icons/kicad-settings-dark.png"
+        },
+        "configuration": "./syntaxes/kicad-json.language.json"
+      },
+      {
+        "id": "gerber",
+        "aliases": [
+          "Gerber"
+        ],
+        "extensions": [
+          ".gbr",
+          ".gtl",
+          ".gbl",
+          ".gts",
+          ".gbs",
+          ".gto",
+          ".gbo",
+          ".gtp",
+          ".gbp",
+          ".gm1"
+        ],
+        "icon": {
+          "light": "./icons/gerber-light.png",
+          "dark": "./icons/gerber-dark.png"
+        }
+      },
+      {
+        "id": "gerber-job",
+        "aliases": [
+          "Gerber Job"
+        ],
+        "extensions": [
+          ".gbrjob"
+        ],
+        "icon": {
+          "light": "./icons/gerber-job-light.png",
+          "dark": "./icons/gerber-job-dark.png"
+        }
+      },
+      {
+        "id": "excellon",
+        "aliases": [
+          "Drill File"
+        ],
+        "extensions": [
+          ".drl",
+          ".xnc"
+        ],
+        "icon": {
+          "light": "./icons/excellon-light.png",
+          "dark": "./icons/excellon-dark.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kicad-project",
+        "scopeName": "source.json.kicad",
+        "path": "./syntaxes/kicad-json.tmLanguage.json"
+      },
+      {
+        "language": "kicad-schematic",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-pcb",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-symbol",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-footprint",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-worksheet",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-rules",
+        "scopeName": "source.kicad.rules",
+        "path": "./syntaxes/kicad-rules.tmLanguage.json"
+      },
+      {
+        "language": "kicad-library-table",
+        "scopeName": "source.kicad",
+        "path": "./syntaxes/kicad.tmLanguage.json"
+      },
+      {
+        "language": "kicad-settings",
+        "scopeName": "source.json.kicad",
+        "path": "./syntaxes/kicad-json.tmLanguage.json"
+      }
+    ]
+  }
+}

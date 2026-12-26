@@ -1,0 +1,343 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "KiCad Design Rules",
+  "scopeName": "source.kicad.rules",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#rule"
+    },
+    {
+      "include": "#constraint"
+    },
+    {
+      "include": "#expression"
+    },
+    {
+      "include": "#head"
+    },
+    {
+      "include": "#layer"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#measure"
+    },
+    {
+      "include": "#severity"
+    },
+    {
+      "include": "#item"
+    },
+    {
+      "include": "#bracket"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.kicad",
+      "match": "(?:^|(?<=[\\s()]))#.*$"
+    },
+    "rule": {
+      "match": "(\\()\\s*(rule|assign_component_class)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[^\\s()\"]+)",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.parens.begin.kicad"
+        },
+        "2": {
+          "name": "keyword.control.kicad"
+        },
+        "3": {
+          "name": "entity.name.function.rule.kicad"
+        }
+      }
+    },
+    "constraint": {
+      "patterns": [
+        {
+          "comment": "(constraint assertion \"expression\")",
+          "begin": "(\\()\\s*(constraint)\\s+(assertion)\\s+(?=\\\")",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "keyword.control.kicad"
+            },
+            "3": {
+              "name": "entity.name.type.constraint.kicad"
+            }
+          },
+          "end": "(?=\\))",
+          "patterns": [
+            {
+              "include": "#expression-string"
+            }
+          ]
+        },
+        {
+          "match": "(\\()\\s*(constraint)\\s+(?:(net_chain_length|stub_length|return_path|physical_hole_clearance|solder_paste_abs_margin|solder_paste_rel_margin|solder_mask_expansion|track_segment_length|courtyard_clearance|diff_pair_uncoupled|min_resolved_spokes|thermal_spoke_width|physical_clearance|solder_mask_sliver|thermal_relief_gap|connection_width|zone_connection|edge_clearance|hole_clearance|silk_clearance|text_thickness|annular_width|diff_pair_gap|bridged_mask|hole_to_hole|via_dangling|via_diameter|text_height|track_angle|track_width|assertion|clearance|hole_size|via_count|creepage|disallow|length|skew)|(mechanical_clearance|mechanical_hole_clearance|hole)|([^\\s()\\\"]+))(?=[\\s()\"]|$)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "keyword.control.kicad"
+            },
+            "3": {
+              "name": "entity.name.type.constraint.kicad"
+            },
+            "4": {
+              "name": "invalid.deprecated.constraint.kicad"
+            },
+            "5": {
+              "name": "invalid.illegal.constraint.kicad"
+            }
+          }
+        }
+      ]
+    },
+    "expression": {
+      "begin": "(\\()\\s*(condition)(?=[\\s()\"]|$)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.parens.begin.kicad"
+        },
+        "2": {
+          "name": "keyword.control.kicad"
+        }
+      },
+      "end": "(?=\\))",
+      "patterns": [
+        {
+          "include": "#expression-string"
+        },
+        {
+          "include": "#comment"
+        }
+      ]
+    },
+    "expression-string": {
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.kicad"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.kicad"
+        }
+      },
+      "contentName": "meta.embedded.expression.kicad",
+      "patterns": [
+        {
+          "include": "#in-expression"
+        }
+      ]
+    },
+    "in-expression": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.kicad",
+          "begin": "'",
+          "end": "'|(?=\\\")",
+          "patterns": [
+            {
+              "name": "constant.character.escape.kicad",
+              "match": "\\\\'"
+            },
+            {
+              "include": "#variable"
+            },
+            {
+              "name": "keyword.operator.wildcard.kicad",
+              "match": "[*?]"
+            }
+          ]
+        },
+        {
+          "match": "\\b(AB|A|B|L)(?=\\s*\\.)",
+          "name": "variable.language.item.kicad"
+        },
+        {
+          "match": "(\\.)\\s*(insideArea|insideCourtyard|insideFrontCourtyard|insideBackCourtyard|memberOf)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kicad"
+            },
+            "2": {
+              "name": "invalid.deprecated.function.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*(intersectsFrontCourtyard|intersectsBackCourtyard|memberOfSheetOrChildren|insideFrontCourtyard|insideBackCourtyard|intersectsCourtyard|hasComponentClass|intersectsKeepout|isCoupledDiffPair|memberOfFootprint|hasExactNetclass|isBlindBuriedVia|insideCourtyard|enclosedByArea|intersectsArea|existsOnLayer|memberOfGroup|memberOfSheet|hasNetclass|isBuriedVia|inDiffPair|insideArea|isBlindVia|isMicroVia|getField|isPlated|memberOf|fromTo)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kicad"
+            },
+            "2": {
+              "name": "support.function.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*([A-Za-z_]\\w*)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kicad"
+            },
+            "2": {
+              "name": "entity.name.function.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kicad"
+            },
+            "2": {
+              "name": "variable.other.property.kicad"
+            }
+          }
+        },
+        {
+          "name": "keyword.operator.logical.kicad",
+          "match": "&&|\\|\\||!(?!=)"
+        },
+        {
+          "name": "keyword.operator.comparison.kicad",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "include": "#measure"
+        },
+        {
+          "name": "keyword.operator.arithmetic.kicad",
+          "match": "[-+*/]"
+        },
+        {
+          "name": "constant.language.kicad",
+          "match": "\\b(?:null|undefined|true|false)\\b"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#bracket"
+        }
+      ]
+    },
+    "head": {
+      "patterns": [
+        {
+          "match": "(\\()\\s*(constraint|condition|severity|version|layer)(?=[\\s()\"]|$)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "keyword.control.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\()\\s*(max|min|opt)(?=[\\s()\"]|$)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "entity.name.tag.kicad"
+            }
+          }
+        },
+        {
+          "match": "(\\()\\s*([^\\s()\\\"#]+)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.parens.begin.kicad"
+            },
+            "2": {
+              "name": "entity.name.tag.kicad"
+            }
+          }
+        }
+      ]
+    },
+    "layer": {
+      "name": "constant.other.layer.kicad",
+      "match": "(?<=[\\s])(?:outer|inner)(?=[\\s()\"]|$)|(?<=[\\s])\"?(?:[FB*?]|In[\\d*?]+|Edge)\\.[A-Za-z*?]+\"?(?=[\\s()\"]|$)"
+    },
+    "string": {
+      "name": "string.quoted.double.kicad",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.kicad"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.kicad"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#variable"
+        }
+      ]
+    },
+    "escape": {
+      "name": "constant.character.escape.kicad",
+      "match": "\\\\."
+    },
+    "variable": {
+      "name": "variable.other.interpolated.kicad",
+      "match": "\\$\\{[^}\\\"]*\\}"
+    },
+    "measure": {
+      "match": "([-+]?(?:\\d+\\.?\\d*|\\.\\d+))\\s*(mm|mil|mils|thou|in|um|cm|deg|fs|ps|%)?(?![\\w.])",
+      "captures": {
+        "1": {
+          "name": "constant.numeric.kicad"
+        },
+        "2": {
+          "name": "keyword.other.unit.kicad"
+        }
+      }
+    },
+    "severity": {
+      "name": "constant.language.severity.kicad",
+      "match": "(?<=\\s)(?:error|warning|ignore|exclusion)(?=[\\s()\"]|$)"
+    },
+    "item": {
+      "name": "constant.language.item.kicad",
+      "match": "(?<=\\s)(?:within_diff_pairs|thermal_reliefs|through_via|board_edge|buried_via|blind_via|footprint|micro_via|graphic|solid|track|hole|none|npth|text|zone|pad|pth|via)(?=[\\s()\"]|$)"
+    },
+    "bracket": {
+      "patterns": [
+        {
+          "name": "punctuation.section.parens.begin.kicad",
+          "match": "\\("
+        },
+        {
+          "name": "punctuation.section.parens.end.kicad",
+          "match": "\\)"
+        }
+      ]
+    }
+  }
+}

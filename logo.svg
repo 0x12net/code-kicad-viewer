@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Code brackets as copper traces around a via: together they look like an eye. -->
+  <rect width="256" height="256" rx="56" fill="#001023"/>
+  <g fill="none" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M100 62 L36 128 L100 194" stroke="#c83434"/>
+    <path d="M156 62 L220 128 L156 194" stroke="#4d7fc4"/>
+  </g>
+  <g fill="#001023" stroke="#e3b72e">
+    <circle cx="128" cy="128" r="31" stroke-width="20"/>
+    <g stroke-width="8">
+      <circle cx="100" cy="62" r="11"/>
+      <circle cx="100" cy="194" r="11"/>
+      <circle cx="156" cy="62" r="11"/>
+      <circle cx="156" cy="194" r="11"/>
+    </g>
+  </g>
+</svg>

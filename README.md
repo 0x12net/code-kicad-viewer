@@ -1,0 +1,139 @@
+# KiCad Viewer for Code
+
+Compact, offline, read-only viewer for KiCad files in Code (Code - OSS and its relatives).
+
+| File | What you see |
+|---|---|
+| `.kicad_sch` | Schematic with its sub-sheets (folder icon on the right) |
+| `.kicad_pcb` | Board with layers, footprints and nets |
+| `.kicad_sym` | Searchable symbol list; every unit and body style of the selected symbol |
+| `.kicad_mod` | Footprint with its layers |
+
+The view reloads when the file is saved in KiCad and keeps the current sheet and zoom.
+KiCad and kicad-cli are not required. The extension is a viewer: it never writes any files.
+
+## Install
+
+Download the `.vsix` from [Releases](https://github.com/0x12net/code-kicad-viewer/releases) and install it with
+*Extensions → … → Install from VSIX…* or:
+
+```sh
+code --install-extension code-kicad-viewer-X.Y.Z.vsix
+```
+
+## Controls
+
+As in KiCad with default settings. The KiCad Default colour theme is used; the settings icon offers wDark and Witch Hazel.
+When switched on, the corner shows the position of the selected component, or of the cursor when nothing is selected.
+The settings icon also has switches for the coordinates, the zoom buttons and the flip view button, all off at first.
+These choices are remembered by Code for this viewer, for all windows; they are not part of `settings.json`.
+
+| Input | Action |
+|---|---|
+| Wheel / Shift+wheel / Ctrl+wheel | Zoom at the cursor / pan vertically / pan horizontally |
+| Middle or right button drag | Pan |
+| F1, F2 / F4 / F5 | Zoom in, out / centre on the cursor / redraw |
+| Home / Ctrl+Home | Fit the page or board / fit the objects |
+| Ctrl+F | Symbol or footprint list |
+| `` ` `` / `~` or Esc | Highlight the net under the cursor / clear. On a board the rest goes dark, on a schematic the net turns magenta on every sheet |
+| PgUp, PgDn / +, - | Board: front, back copper / next, previous copper layer |
+| Ctrl+H | Board: dim the other layers on and off |
+| PgUp, PgDn | Schematic: previous, next sheet |
+| Double click / Alt+Backspace | Schematic: enter / leave a sheet |
+| Alt+Left, Alt+Right | Schematic: back, forward |
+
+## Net class colours
+
+Colours set for net classes in KiCad (*Schematic Setup* or *Board Setup*, *Net Classes*) are shown here too:
+
+- **Schematic:** wires, buses, junctions and labels. Classes given by patterns, by directive labels and by
+  rule areas all count. A colour set on the wire itself wins.
+- **Board:** tracks, vias, pads and zones, when *Net colors* is set to *All* in the KiCad appearance panel.
+  By default KiCad colours only the ratsnest, which this viewer does not draw.
+
+The project is found by itself: the `.kicad_pro` with the name of the file, or the only one in the folder.
+Changes to it show up on save.
+
+## Net classes
+
+The tree button on the right of a schematic or a board lists the net classes of the project: their colours
+(schematic, then board), rules, patterns and nets. A click on a class highlights all its nets, a click on a net
+only that one; a second click clears.
+
+## BOM
+
+The first button on the right of a schematic opens a table like the *Symbol Fields Table* of KiCad:
+
+- It starts with the BOM settings of the project; the presets of the project and of KiCad can be chosen.
+- Rows can be grouped, sorted (click a header), filtered by reference and limited to a sheet.
+- *Columns* chooses the fields to show and to group by; ▸ opens a group.
+- A click on a row selects its components in the drawing, also on another sheet, and the other way round.
+
+Changes to the view last while the file is open; the project itself is never changed.
+
+## CSV tables
+
+BOM, position and other `.csv` and `.tsv` files can be opened as a table: *Open With… → CSV Table (KiCad Viewer)*.
+The first row is the header; the delimiter and the encoding are found by themselves. Click a header to sort (`100n` comes before
+`4k7`), drag it to move the column, drag
+its edge to resize (double-click to fit). The filter at the bottom searches all columns. To always open them this way:
+
+```json
+"workbench.editorAssociations": { "*.csv": "kicadViewer.table", "*.tsv": "kicadViewer.table" }
+```
+
+## Syntax highlighting
+
+KiCad files are coloured when opened as text (*Open With… → Text Editor*), in diffs and in search results:
+
+- Design rules (`.kicad_dru`), which open as text right away: rules, constraints, limits with units, and the
+  expressions inside conditions. Unknown and deprecated names stand out. `# region` … `# endregion` can be folded.
+- Schematics, boards, symbols, footprints, drawing sheets and library tables.
+- Project and settings files (`.kicad_pro`, `.kicad_prl`, `.kicad_jobset`, `.kicad_dbl`, `.kicad_httplib`) as JSON.
+
+## File icons
+
+KiCad, Gerber and drill files get the icons of the KiCad project tree. They add to the current
+file icon theme (Seti or Modern in Code); a theme with its own KiCad icons, or one that turns
+language icons off, takes precedence. Extensions cannot give folders such as `*.pretty` an icon this way.
+
+## Default viewer
+
+If another extension also opens KiCad files, choose one in the settings:
+
+```json
+"workbench.editorAssociations": {
+  "*.kicad_sch": "kicadViewer.view",
+  "*.kicad_pcb": "kicadViewer.view"
+}
+```
+
+## Limits
+
+- Drawing is done by KiCanvas, which is in alpha: use KiCad itself to check a design.
+- Net class line widths and styles are not shown, only colours.
+- Zones are shown as last filled in KiCad.
+- A sub-sheet opened on its own shows only itself and the sheets below it.
+
+## Development
+
+```sh
+git config core.hooksPath scripts/git-hooks   # once
+scripts/check.sh                              # syntax, tests, lint
+scripts/package.sh                            # dist/code-kicad-viewer-0.0.0-dev.vsix
+code --install-extension dist/code-kicad-viewer-0.0.0-dev.vsix --force
+```
+
+A release is a tag `vX.Y.Z`: CI builds the extension with that version and attaches it to the GitHub release.
+
+`media/kicanvas.js` is a build from <https://kicanvas.org/kicanvas/kicanvas.js> with two changes made by
+`node scripts/patch-kicanvas.js`: its theme list also takes the themes of `media/themes.js`, and arcs are drawn to
+their ends.
+`media/convert.js` adapts KiCad 10 files and wraps symbols and footprints for it.
+
+## Licenses
+
+MIT. Includes [KiCanvas](https://github.com/theacodes/kicanvas) (MIT, `media/kicanvas-LICENSE.md`)
+and a subset of [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0).
+The wDark theme is by Jan Vykydal (CC0 1.0).
+File icons are from [KiCad](https://gitlab.com/kicad/code/kicad), CC BY-SA 4.0 (`icons/LICENSE.md`).

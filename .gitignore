@@ -1,0 +1,10 @@
+# Builds: releases are made by CI (.github/workflows/release.yml)
+*.vsix
+/dist/
+/node_modules/
+
+# Local, machine-specific files
+/CLAUDE.local.md
+/.local/
+/.claude/settings.local.json
+/.claude/worktrees/

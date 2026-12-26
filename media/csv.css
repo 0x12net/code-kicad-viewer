@@ -1,0 +1,22 @@
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; font: 13px var(--vscode-font-family); color: var(--vscode-foreground); background: var(--vscode-editor-background); }
+[hidden] { display: none !important; }
+#bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--vscode-panel-border, #444); }
+#filter { flex: 0 1 260px; min-width: 100px; }
+#filter, #delimiter { box-sizing: border-box; font: inherit; padding: 3px 5px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, #444)); border-radius: 2px; }
+#status { margin-left: auto; opacity: 0.75; }
+#scroll { flex: 1; overflow: auto; min-height: 0; }
+#grid { position: relative; }
+#marker { position: absolute; top: 0; bottom: 0; width: 3px; z-index: 2; background: var(--vscode-focusBorder, #4d7fc4); }
+#head { position: sticky; top: 0; z-index: 1; font-weight: 600; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); user-select: none; }
+#head, .row { display: grid; grid-template-columns: var(--columns); height: 24px; }
+#head .cell { cursor: pointer; touch-action: none; }
+#head .cell.dragged { opacity: 0.5; cursor: grabbing; }
+.cell { position: relative; box-sizing: border-box; height: 24px; line-height: 23px; padding: 0 8px; white-space: pre; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--vscode-panel-border, #444); border-bottom: 1px solid var(--vscode-panel-border, #444); }
+.right { text-align: right; }
+.row:hover { background: var(--vscode-list-hoverBackground); }
+.grip { position: absolute; top: 0; right: 0; width: 9px; height: 100%; cursor: col-resize; }
+.grip::after { content: ""; position: absolute; top: 4px; bottom: 4px; right: 1px; width: 2px; background: currentColor; opacity: 0.35; }
+.grip:hover::after, .grip:active::after { top: 0; bottom: 0; right: 0; width: 3px; opacity: 1; background: var(--vscode-focusBorder, #4d7fc4); }
+a { color: var(--vscode-textLink-foreground); }
+#message { padding: 16px; white-space: pre-wrap; }
