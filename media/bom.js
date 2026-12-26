@@ -3,6 +3,7 @@
 "use strict";
 (() => {
   const { parse } = typeof module !== "undefined" ? require("./convert.js") : globalThis.KicadConvert;
+  const { all, one, val, wildcard, expression, normalize, budget, SHEET_COST } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
 
   const QUANTITY = "${QUANTITY}", ITEM = "${ITEM_NUMBER}";
   const ATTRIBUTES = {
@@ -49,8 +50,6 @@
 
   // --- symbols -------------------------------------------------------------
 
-  const all = (l, head) => l.filter((c) => Array.isArray(c) && c[0] === head);
-  const val = (l, head) => l.find((c) => Array.isArray(c) && c[0] === head)?.[1];
   const sheetFile = (s) => all(s, "property").find((p) => p[1] === "Sheetfile" || p[1] === "Sheet file")?.[2] ?? "";
   const ESCAPED = { slash: "/", backslash: "\\", lt: "<", gt: ">", colon: ":", dblquote: '"', brace: "{", space: " ", return: "\n", tab: "\t" };
   const unescape = (s) => s.replace(/(?<![~^_$])\{(\w+)\}/g, (m, k) => ESCAPED[k] ?? m);
@@ -65,27 +64,30 @@
   });
 
   /** All symbols below `root` except power symbols, and the sheets they are on. */
-  function collect(files, root, variables = {}) {
+  function collect(files, root, variables = {}, limit = undefined) {
     const parsed = new Map();
     const read = (name) => {
       if (!parsed.has(name)) parsed.set(name, files.has(name) ? parse(files.get(name)) : null);
       return parsed.get(name);
     };
     const symbols = [], sheets = [];
+    const spend = budget(limit);
 
     (function visit(file, path, inherited, stack) {
       const sch = read(file);
       if (!sch || stack.includes(file)) return;
       sheets.push({ path, file });
+      spend(SHEET_COST + sch.length);
       const old = Number(val(sch, "version")) < 20250318; // "~" stood for empty text
       for (const node of all(sch, "symbol")) {
+        spend(node.length);
         const fields = new Map();
         for (const p of all(node, "property")) {
           if (p[1] === "private" && typeof p[3] === "string") continue;
           fields.set(p[1], p[2] === "~" && old ? "" : unescape(p[2]));
         }
         let reference = fields.get("Reference") ?? "?";
-        for (const project of all(node.find((c) => c[0] === "instances") ?? [], "project")) {
+        for (const project of all(one(node, "instances") ?? [], "project")) {
           const here = all(project, "path").find((p) => p[1] === path);
           if (here) reference = val(here, "reference") ?? reference;
         }
@@ -115,15 +117,6 @@
       }
     })(root, `/${val(read(root) ?? [], "uuid")}`, {}, []);
     return { symbols, sheets };
-  }
-
-  function normalize(path) {
-    const out = [];
-    for (const p of path.split("/")) {
-      if (p === ".." && out.length && out.at(-1) !== "..") out.pop();
-      else if (p && p !== ".") out.push(p);
-    }
-    return out.join("/");
   }
 
   // --- comparison (common/string_utils.cpp) --------------------------------
@@ -176,12 +169,9 @@
   function filter(text) {
     const pattern = text.trim().toLowerCase();
     if (!pattern) return () => true;
-    const tests = [(s) => s.includes(pattern)];
-    const wildcard = pattern.replace(/[.+^${}()|[\]/\\]/g, "\\$&").replace(/\?/g, ".").replace(/\*/g, ".*");
-    const expression = /^\^.*\$$/.test(pattern) ? pattern : /^\/(.*?)\/?$/.exec(pattern)?.[1];
-    for (const source of [wildcard, expression].filter(Boolean)) {
-      try { const re = new RegExp(source); tests.push((s) => re.test(s)); } catch { /* not an expression */ }
-    }
+    const tests = [wildcard(`*${pattern}*`)];
+    const source = /^\^.*\$$/.test(pattern) ? pattern : /^\/(.*?)\/?$/.exec(pattern)?.[1];
+    try { if (source) tests.push(expression(source)); } catch { /* not an expression */ }
     return (reference) => tests.some((t) => t(reference.toLowerCase()));
   }
 

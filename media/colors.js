@@ -2,6 +2,7 @@
 // and highlights a net of a schematic.
 "use strict";
 (() => {
+  const { once } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
   const { NetClasses, connect } = globalThis.KicadNets;
   const WIRED = {
     Wire: ["wire"], Bus: ["bus"], BusEntry: ["wire"], Junction: ["junction"],
@@ -12,7 +13,7 @@
     ...WIRED, PinInstance: ["pin", "pin_name", "pin_number"], Property: ["value"],
   };
   const COPPER = new Set(["LineSegment", "ArcSegment", "Via", "Zone", "Pad"]);
-  const COPPER_LAYER = /\.Cu$|\.Cu:Zones$|^:Pads:(Front|Back)$/;
+  const COPPER_LAYER = /\.Cu$|\.Cu:(Zones|Vias)$|^:Pads:(Front|Back)$/;
   const ALL_COPPER = 2; // board.net_color_mode in .kicad_prl: 0 off, 1 ratsnest only, 2 all
 
   /** Call `wrap(painter, className)` for the item painters of every painter the viewer creates. */
@@ -34,9 +35,8 @@
 
   function schematic(app, project, files, root) {
     const classes = new NetClasses(project?.net_settings);
-    let result;
     // Tracing every net takes a moment on large projects, so do it when first needed.
-    const nets = () => (result ??= connect(files, project?.root ?? root, {
+    const nets = once(() => connect(files, project?.root ?? root, {
       variables: project?.text_variables, aliases: project?.bus_aliases, classes,
     }));
 
@@ -57,6 +57,7 @@
       return `@${item.at.position.x.toFixed(3)},${item.at.position.y.toFixed(3)}`; // a sheet pin
     };
     const hasColors = classes.hasColors;
+    shown = { app, nets, sheetPath, classes }; // also after a failure, so that the panel can tell the reason
     if (hasColors || highlighted !== null) nets(); // fail here, not in the middle of painting
 
     hook(app.viewer, (document, painter, name) => {
@@ -79,7 +80,6 @@
         try { return paint.call(this, layer, item, ...rest); } finally { document.theme = theme; }
       };
     });
-    shown = { app, nets, sheetPath, classes };
     return hasColors || highlighted !== null;
   }
 

@@ -80,6 +80,7 @@
     // A single symbol has no nets.
     const repaint = [
       globalThis.KicadBoardView.install(app), // first, so that net class colours apply to it
+      globalThis.KicadObjects.install(app),
       !view && globalThis.KicadColors.install(app, project, files, current?.key === key),
       !view && globalThis.KicadPanel.install(app),
     ].some(Boolean);
@@ -133,6 +134,7 @@
     if (view) globalThis.KicadPanel.attachSingle(app);
     else globalThis.KicadPanel.attach(app);
     globalThis.KicadPanel.attachFlip(app);
+    globalThis.KicadObjects.attach(app);
     globalThis.KicadBom.attach(app);
     globalThis.KicadControls.attach({ app, view, same: Boolean(keep) });
     say();

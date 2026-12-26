@@ -21,7 +21,6 @@ class Provider {
 
   async resolveCustomEditor(document, panel) {
     const { webview } = panel;
-    const disposables = [];
     let watchers = new Map();
     let timer;
     let generation = 0;
@@ -71,19 +70,19 @@ class Provider {
       watchers = next;
     };
 
-    disposables.push(webview.onDidReceiveMessage((m) => {
+    const messages = webview.onDidReceiveMessage((m) => {
       if (m?.type === "ready") send();
-    }));
+    });
     panel.onDidDispose(() => {
       generation++;
       clearTimeout(timer);
       for (const w of watchers.values()) w.dispose();
       watchers.clear();
-      for (const d of disposables) d.dispose();
+      messages.dispose();
     });
 
     webview.options = { enableScripts: true, localResourceRoots: [this.media] };
-    webview.html = (this.isTable ? tableHtml : html)(webview, this.media);
+    webview.html = html(webview, this.media, this.isTable ? TABLE_PAGE : VIEWER_PAGE);
   }
 }
 
@@ -181,60 +180,39 @@ async function readSettings(dir, name, opened, isSchematic) {
   return { data, uris };
 }
 
-function html(webview, media) {
-  const nonce = crypto.randomBytes(16).toString("hex");
-  const url = (f) => webview.asWebviewUri(vscode.Uri.joinPath(media, f));
-  const csp = [
-    "default-src 'none'",
-    `script-src 'nonce-${nonce}'`,
-    `style-src ${webview.cspSource} 'unsafe-inline'`,
-    `font-src ${webview.cspSource}`,
-    `img-src ${webview.cspSource} data: blob:`,
-  ].join("; ");
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${csp}">
-<link rel="stylesheet" href="${url("viewer.css")}">
-</head>
-<body>
-<aside id="side" hidden><input id="search" type="search" placeholder="Search symbols"><div id="list" role="listbox" tabindex="0"></div></aside>
+/** Pages of the two editors. Scripts run in this order; KiCanvas is a module, so it comes after all of them. */
+const VIEWER_PAGE = {
+  style: "viewer.css",
+  csp: (source) => `; font-src ${source}; img-src ${source} data: blob:`,
+  scripts: ["common.js", "convert.js", "board-view.js", "board-net.js", "panel.js", "objects.js", "bom.js", "bom-panel.js",
+    "controls.js", "themes.js", "nets.js", "classes.js", "colors.js", "viewer.js", "kicanvas.js"],
+  body: `<aside id="side" hidden><input id="search" type="search" placeholder="Search symbols"><div id="list" role="listbox" tabindex="0"></div></aside>
 <div id="stage"></div>
-<div id="message">Loading…</div>
-<script nonce="${nonce}" src="${url("convert.js")}"></script>
-<script nonce="${nonce}" src="${url("board-view.js")}"></script>
-<script nonce="${nonce}" src="${url("board-net.js")}"></script>
-<script nonce="${nonce}" src="${url("panel.js")}"></script>
-<script nonce="${nonce}" src="${url("bom.js")}"></script>
-<script nonce="${nonce}" src="${url("bom-panel.js")}"></script>
-<script nonce="${nonce}" src="${url("controls.js")}"></script>
-<script nonce="${nonce}" src="${url("themes.js")}"></script>
-<script nonce="${nonce}" src="${url("nets.js")}"></script>
-<script nonce="${nonce}" src="${url("classes.js")}"></script>
-<script nonce="${nonce}" src="${url("colors.js")}"></script>
-<script nonce="${nonce}" src="${url("viewer.js")}"></script>
-<script nonce="${nonce}" type="module" src="${url("kicanvas.js")}"></script>
-</body>
-</html>`;
-}
+<div id="message">Loading…</div>`,
+};
+const TABLE_PAGE = {
+  style: "csv.css",
+  csp: () => "",
+  scripts: ["common.js", "convert.js", "bom.js", "csv.js", "csv-view.js"],
+  body: `<div id="message">Loading…</div>
+<div id="scroll"><div id="grid"><div id="head"></div><div id="body"><div id="lines"></div></div><div id="marker" hidden></div></div></div>
+<div id="bar"><input id="filter" type="search" placeholder="Filter rows"><select id="delimiter" title="Delimiter"></select><span id="status"></span></div>`,
+};
 
-function tableHtml(webview, media) {
+function html(webview, media, page) {
   const nonce = crypto.randomBytes(16).toString("hex");
   const url = (f) => webview.asWebviewUri(vscode.Uri.joinPath(media, f));
-  const csp = `default-src 'none'; script-src 'nonce-${nonce}'; style-src ${webview.cspSource} 'unsafe-inline'`;
-  const scripts = ["convert.js", "bom.js", "csv.js", "csv-view.js"].map((f) => `<script nonce="${nonce}" src="${url(f)}"></script>`);
+  const csp = `default-src 'none'; script-src 'nonce-${nonce}'; style-src ${webview.cspSource} 'unsafe-inline'${page.csp(webview.cspSource)}`;
+  const scripts = page.scripts.map((f) => `<script nonce="${nonce}"${f === "kicanvas.js" ? ' type="module"' : ""} src="${url(f)}"></script>`);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
-<link rel="stylesheet" href="${url("csv.css")}">
+<link rel="stylesheet" href="${url(page.style)}">
 </head>
 <body>
-<div id="message">Loading…</div>
-<div id="scroll"><div id="grid"><div id="head"></div><div id="body"><div id="lines"></div></div><div id="marker" hidden></div></div></div>
-<div id="bar"><input id="filter" type="search" placeholder="Filter rows"><select id="delimiter" title="Delimiter"></select><span id="status"></span></div>
+${page.body}
 ${scripts.join("\n")}
 </body>
 </html>`;
@@ -248,4 +226,3 @@ exports.activate = (context) => {
     TABLE_TYPE, new Provider(context, true),
     { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }));
 };
-exports._test = { Provider };

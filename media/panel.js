@@ -32,10 +32,32 @@
     const { render } = prototype;
     prototype.render = function () {
       const content = render.call(this);
-      change(content);
+      change(content, this);
       return content;
     };
     return prototype;
+  }
+
+  /** One switch per line; a long label wraps next to its box, not under it. */
+  function styleCheckbox(box) {
+    box.style.cssText = "flex: none; width: auto; margin: 0.2em 0 0;";
+    box.parentElement.style.cssText = "display: flex; align-items: flex-start; gap: 0.5em; margin-top: 0.6em;";
+    box.closest("kc-ui-control").style.display = "block";
+  }
+
+  /** A switch for a panel of KiCanvas. */
+  function checkbox(name, text, checked, change) {
+    const control = document.createElement("kc-ui-control");
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.name = name;
+    box.checked = checked;
+    box.addEventListener("input", () => change(box.checked));
+    label.append(box, text);
+    control.append(label);
+    styleCheckbox(box);
+    return control;
   }
 
   extend("kc-viewer-bottom-toolbar", (content) => {
@@ -47,26 +69,12 @@
     // controls.js always follows KiCad, so this switch of KiCanvas does nothing.
     content.querySelector('input[name="align-controls-kicad"]')?.closest("kc-ui-control").remove();
     for (const s of SWITCHES) {
-      const control = document.createElement("kc-ui-control");
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.name = s.key;
-      box.checked = isOn(s);
-      box.addEventListener("input", () => {
-        localStorage.setItem(s.key, String(box.checked));
+      content.querySelector("kc-ui-panel-body").append(checkbox(s.key, s.label, isOn(s), (on) => {
+        localStorage.setItem(s.key, String(on));
         apply();
-      });
-      label.append(box, s.label);
-      control.append(label);
-      content.querySelector("kc-ui-panel-body").append(control);
+      }));
     }
-    // One switch per line; a long label wraps next to its box, not under it.
-    for (const box of content.querySelectorAll('input[type="checkbox"]')) {
-      box.style.cssText = "flex: none; width: auto; margin: 0.2em 0 0;";
-      box.parentElement.style.cssText = "display: flex; align-items: flex-start; gap: 0.5em; margin-top: 0.6em;";
-      box.closest("kc-ui-control").style.display = "block";
-    }
+    for (const box of content.querySelectorAll('input[type="checkbox"]')) styleCheckbox(box);
   });
 
   /** Keep the flip button pressed while the board is seen from below. */
@@ -165,5 +173,5 @@
     if (highlight) viewer.highlight_net = function (net) { show(null); return highlight.call(this, net); };
   }
 
-  globalThis.KicadPanel = { attach, attachFlip, attachSingle, install, setGroup };
+  globalThis.KicadPanel = { attach, attachFlip, attachSingle, checkbox, extend, install, setGroup };
 })();

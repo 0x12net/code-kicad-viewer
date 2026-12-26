@@ -31,6 +31,8 @@ code --install-extension code-kicad-viewer-X.Y.Z.vsix
 As in KiCad with default settings. The KiCad Default colour theme is used; the settings icon offers wDark and Witch Hazel.
 When switched on, the corner shows the position of the selected component, or of the cursor when nothing is selected.
 The settings icon also has switches for the coordinates, the zoom buttons and the flip view button, all off at first.
+The *Objects* panel of a board sets how opaque tracks, vias, pads, holes, zones, the grid and the page are; zones, grid and page start at 50 %.
+Its switches *Values* and *References* hide these texts of the footprints on every layer, as in KiCad.
 These choices are remembered by Code for this viewer, for all windows; they are not part of `settings.json`.
 
 | Input | Action |
@@ -121,6 +123,8 @@ If another extension also opens KiCad files, choose one in the settings:
 - Net class line widths and styles are not shown, only colours.
 - Zones are shown as last filled in KiCad.
 - A sub-sheet opened on its own shows only itself and the sheets below it.
+- A schematic that repeats its sheets thousands of times opens without a BOM, net highlight and net class colours.
+- A net class pattern or BOM filter that is a regular expression with nested or very many repeats, like `(a+)+`, matches nothing.
 
 ## Development
 

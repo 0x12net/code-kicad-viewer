@@ -1,6 +1,7 @@
 // Turns KiCad files into documents KiCanvas can draw. Runs in the webview and in Node.
 "use strict";
 (() => {
+  const { all, one } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
   const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
   const quote = (s) => `"${String(s).replace(/[\\"]/g, "\\$&").replace(/\n/g, "\\n")}"`;
   const unquote = (s) => s.slice(1, -1).replace(/\\([\s\S])/g, (_, c) => (c === "n" ? "\n" : c));
@@ -28,8 +29,6 @@
     throw new Error("Unexpected end of file: the KiCad file is incomplete");
   }
 
-  const all = (list, ...heads) => list.filter((c) => Array.isArray(c) && heads.includes(c[0]));
-  const one = (list, head) => all(list, head)[0];
   const isHidden = (list) =>
     [list, one(list, "effects") ?? []].some((l) => l.includes("hide") || one(l, "hide")?.[1] === "yes");
 
@@ -55,9 +54,16 @@
     return text.replace(new RegExp(`${STRING}|\\(\\s*hide\\s+no\\s*\\)`, "g"), (m) => (m[0] === '"' ? m : ""));
   }
 
+  /** KiCad 5 wrote %R and %V where later versions have variables. */
+  function nameVariables(text) {
+    const names = { R: '"${REFERENCE}"', V: '"${VALUE}"' };
+    return text.replace(new RegExp(`(\\(\\s*fp_text\\s+user\\s+)("?)%([RV])\\2(?=[\\s)])|${STRING}`, "g"),
+      (m, start, _, letter) => (letter ? start + names[letter] : m));
+  }
+
   /** KiCad 10 boards refer to nets by name only; KiCanvas needs numbered nets. */
   function adaptBoard(text) {
-    text = dropHideNo(text);
+    text = nameVariables(dropHideNo(text));
     const nets = new Map([["", 0]]);
     const out = text.replace(new RegExp(`\\(\\s*net\\s+(${STRING})\\s*\\)|${STRING}`, "g"), (m, name) => {
       if (name === undefined) return m;

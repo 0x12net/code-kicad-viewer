@@ -1,6 +1,7 @@
 // Replaces the symbol list of KiCanvas with a BOM like the Symbol Fields Table of KiCad.
 "use strict";
 (() => {
+  const { once } = globalThis.KicadCommon;
   const { ATTRIBUTES, MIXED, PRESETS, collect, rowsOf, valueOf } = globalThis.KicadBomData;
   const WIDTH_KEY = "kicadViewer:bomWidth";
   const el = (tag, props = {}, ...children) => {
@@ -44,6 +45,8 @@
       key, project, opened: project?.opened ?? files[0].name, root: project?.root ?? files[0].name,
       files: new Map((project?.files ?? files).map((f) => [f.name, f.text])),
     };
+    const { files: texts, root } = source;
+    source.read = once(() => collect(texts, root, project?.text_variables));
     if (state?.key !== key || state.saved !== saved) {
       const own = project?.bom_settings?.fields_ordered?.length ? project.bom_settings : null;
       const presets = [
@@ -61,7 +64,7 @@
   /** Data is read when the panel is first drawn: large projects take a moment. */
   function data() {
     if (!source.data) {
-      source.data = collect(source.files, source.root, source.project?.text_variables);
+      source.data = source.read();
       // Offer every field in use, hidden unless the settings mention it.
       const known = new Set(state.settings.fields_ordered.map((f) => f.name));
       source.fields = [...new Set(source.data.symbols.flatMap((s) => [...s.fields.keys()]))].filter((f) => !known.has(f));

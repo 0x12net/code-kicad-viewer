@@ -66,3 +66,9 @@ test("a footprint becomes a board framed around its pads", () => {
   assert.equal(find(c.parse(text), "footprint").length, 1);
   assert.deepEqual(view, { x: 8, y: -2, w: 4, h: 4 });
 });
+
+test("texts of KiCad 5 that stand for a field become variables", () => {
+  const texts = ["user %R", 'user "%V"', "user %Rx", 'user "a (fp_text user %R)"', "reference %R"];
+  const out = c.parse(c.adaptBoard(`(kicad_pcb ${texts.map((t) => `(fp_text ${t} (at 0 0))`).join(" ")})`));
+  assert.deepEqual(find(out, "fp_text").map((t) => t[2]), ["${REFERENCE}", "${VALUE}", "%Rx", "a (fp_text user %R)", "%R"]);
+});

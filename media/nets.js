@@ -3,11 +3,8 @@
 "use strict";
 (() => {
   const { parse } = typeof module !== "undefined" ? require("./convert.js") : globalThis.KicadConvert;
+  const { all, one, val, wildcard, expression, normalize, budget, SHEET_COST } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
 
-  const lists = (l) => l.filter(Array.isArray);
-  const all = (l, ...heads) => l.filter((c) => Array.isArray(c) && heads.includes(c[0]));
-  const one = (l, head) => l.find((c) => Array.isArray(c) && c[0] === head);
-  const val = (l, head) => one(l, head)?.[1];
   const prop = (l, name) => all(l, "property").find((p) => p[1] === name)?.[2];
   const isYes = (l, head) => l.includes(head) || (one(l, head) && val(l, head) !== "no");
 
@@ -23,18 +20,18 @@
 
   /** Netclass patterns match the whole name, either as a wildcard or as a regular expression. */
   function matcher(pattern) {
-    const wildcard = pattern.replace(/[.+^${}()|[\]/\\]/g, "\\$&").replace(/\?/g, ".").replace(/\*/g, ".*");
-    const tests = [];
-    for (const source of [wildcard, pattern]) {
-      try { tests.push(new RegExp(`^(?:${source})$`)); } catch { /* not a regular expression */ }
-    }
-    return (name) => tests.some((t) => t.test(name));
+    const tests = [wildcard(pattern)];
+    try {
+      new RegExp(pattern); // before a stray bracket can close the group
+      tests.push(expression(`^(?:${pattern})$`));
+    } catch { /* not a regular expression */ }
+    return (name) => tests.some((t) => t(name));
   }
 
   class NetClasses {
     constructor(settings) {
       this.classes = new Map((settings?.classes ?? []).map((c) => [c.name, c]));
-      this.patterns = (settings?.netclass_patterns ?? []).map((p) => ({ name: p.netclass, test: matcher(p.pattern) }));
+      this.patterns = (settings?.netclass_patterns ?? []).filter((p) => typeof p.pattern === "string").map((p) => ({ name: p.netclass, test: matcher(p.pattern) }));
       this.assigned = new Map();
       for (const [net, names] of Object.entries(settings?.netclass_assignments ?? {})) this.assign(net, [names].flat());
       this.netColors = new Map(Object.entries(settings?.net_colors ?? {}).map(([n, c]) => [n, parseColor(c)]));
@@ -47,18 +44,23 @@
       this.assigned.set(net, set);
     }
 
-    /** Class names of a net, most important first; empty means Default. */
-    of(net) {
-      let names = this.cache.get(net);
-      if (names) return names;
+    /** Classes given to this very name, most important first. */
+    own(net) {
       const found = new Set(net ? this.assigned.get(net) : []);
       if (net) for (const p of this.patterns) if (p.test(net)) found.add(p.name);
       const rank = (n) => this.classes.get(n)?.priority ?? (n === "Default" ? 2147483647 : 2147483646);
-      names = [...found].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+      return [...found].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+    }
+
+    /** Class names of a net, most important first; empty means Default. A bus takes those all its members share. */
+    of(net) {
+      let names = this.cache.get(net);
+      if (names) return names;
+      names = this.own(net);
       if (!names.length) {
         const members = busMembers(net, this.aliases);
-        const first = members?.length ? this.of(members[0]) : [];
-        if (first.length && members.every((m) => String(this.of(m)) === String(first))) names = first;
+        const first = members?.length ? this.own(members[0]) : [];
+        if (first.length && members.every((m) => String(this.own(m)) === String(first))) names = first;
       }
       this.cache.set(net, names);
       return names;
@@ -83,22 +85,39 @@
 
   // --- buses ---------------------------------------------------------------
 
-  /** Members of "A[0..3]" or "USB{DP DM}" with their full names, or null for a plain net. */
-  function busMembers(name, aliases) {
-    const group = /^((?:[^{}]|[~^_]\{[^}]*\}|\{slash\})*?)(?<![~^_$])\{((?!slash\}).*)\}$/.exec(name ?? "");
+  const MAX_MEMBERS = 4097, MAX_STEPS = 4 * MAX_MEMBERS, MAX_NESTING = 20;
+  const newRoom = () => ({ left: MAX_MEMBERS, steps: MAX_STEPS });
+
+  /**
+   * Members of "A[0..3]" or "USB{DP DM}" with their full names, or null for a plain net.
+   * Aliases may name each other, so a bus without end counts as a plain net: `room` is what is left for
+   * members and for steps, as empty aliases add no members.
+   */
+  function busMembers(name, aliases, room = newRoom(), nesting = 0) {
+    // Every character has only one way to match, or long names take forever.
+    const group = /^((?:[^{}]|[~^_]\{[^}]*\}|(?<![~^_])\{slash\})*?)(?<![~^_$])\{((?!slash\}).*)\}$/.exec(name ?? "");
     if (group) {
+      if (nesting >= MAX_NESTING) room.left = -1;
       const slash = group[1].lastIndexOf("/") + 1;
       const path = group[1].slice(0, slash), prefix = group[1].slice(slash);
-      const words = group[2].trim().split(/[\s,]+/).filter(Boolean)
-        .flatMap((w) => aliases?.get(w) ?? [w]);
-      return words.flatMap((w) => busMembers(w, aliases) ?? [w])
-        .map((w) => path + (prefix ? `${prefix}.` : "") + w);
+      const out = [];
+      for (const word of group[2].trim().split(/[\s,]+/).filter(Boolean)) {
+        room.steps--;
+        for (const w of aliases?.get(word) ?? [word]) {
+          if (room.left < 0 || --room.steps < 0) { room.left = -1; return null; }
+          const inner = busMembers(w, aliases, room, nesting + 1);
+          if (!inner) room.left--;
+          for (const m of inner ?? [w]) out.push(path + (prefix ? `${prefix}.` : "") + m);
+        }
+      }
+      return room.left < 0 ? null : out;
     }
     const vector = /^(.*)\[(\d+)\.\.(\d+)\](.*)$/.exec(name ?? "");
     if (!vector) return null;
     const [, head, from, to, tail] = vector;
     const lo = Math.min(from, to), hi = Math.max(from, to);
-    if (hi - lo > 4096) return null;
+    if (hi - lo >= room.left) { if (nesting) room.left = -1; return null; }
+    room.left -= hi - lo + 1;
     return Array.from({ length: hi - lo + 1 }, (_, i) => `${head}${lo + i}${tail}`);
   }
 
@@ -182,6 +201,7 @@
     const libs = libraryPins(sch);
     return {
       uuid: val(sch, "uuid"),
+      size: sch.length + all(sch, "sheet").reduce((n, s) => n + s.length, 0), // sheets have pins
       wires: lines("wire"),
       buses: lines("bus"),
       entries: all(sch, "bus_entry").map((e) => {
@@ -250,7 +270,7 @@
    * Returns { items, netAt, pins, sheets }: items maps "sheetPath uuid" -> { net, color, a, b }.
    * Symbol pins are listed as "sheetPath symbolUuid number", names of power symbols as "... Value".
    */
-  function connect(files, root, { variables = {}, aliases = {}, classes } = {}) {
+  function connect(files, root, { variables = {}, aliases = {}, classes, limit } = {}) {
     const parsed = new Map();
     const read = (name) => {
       if (!parsed.has(name)) parsed.set(name, files.has(name) ? readFile(files.get(name)) : null);
@@ -260,6 +280,15 @@
     // Bus aliases are shared by all sheets of a project.
     const shared = new Map(Object.entries(aliases ?? {}));
     for (const name of files.keys()) for (const [a, m] of read(name).aliases) if (!shared.has(a)) shared.set(a, m);
+    const expanded = new Map(); // name -> members, as the same names come back on every sheet
+    const membersOf = (name) => {
+      if (!expanded.has(name)) {
+        const room = newRoom();
+        expanded.set(name, busMembers(name, shared, room));
+        spend(MAX_MEMBERS - Math.max(0, room.left) + MAX_STEPS - Math.max(0, room.steps)); // also when there turned out to be too many
+      }
+      return expanded.get(name);
+    };
 
     const parent = [], info = [];
     const node = () => { parent.push(parent.length); info.push({ drivers: [], classes: [] }); return parent.length - 1; };
@@ -268,6 +297,8 @@
     const named = new Map(); // full name -> node, for nets joined by name
     const byName = (name) => { if (!named.has(name)) named.set(name, node()); return named.get(name); };
 
+    const spend = budget(limit);
+    const spendPairs = (n) => spend(n / 100); // comparing two items is much cheaper than reading one
     const instances = [];
     const pins = [];
     const allBuses = [];
@@ -278,6 +309,7 @@
     function visit(fileName, path, human, depth, stack) {
       const file = read(fileName);
       if (!file || stack.includes(fileName)) return null;
+      spend(SHEET_COST + file.size);
       const sheet = { path, human, depth, file, fileName, items: [], ports: new Map() };
       instances.push(sheet);
 
@@ -285,7 +317,7 @@
       const nodeAt = (p) => { const k = key(p.x, p.y); if (!at.has(k)) at.set(k, node()); return at.get(k); };
       const busAt = new Map();
       const busNodeAt = (p) => { const k = key(p.x, p.y); if (!busAt.has(k)) busAt.set(k, node()); return busAt.get(k); };
-      const touching = (lines, p) => lines.filter((w) => onSegment(p, w.a, w.b));
+      const touching = (lines, p) => { spendPairs(lines.length); return lines.filter((w) => onSegment(p, w.a, w.b)); };
       const drive = (n, driver) => info[find(n)].drivers.push({ depth, ...driver });
 
       for (const w of file.wires) { w.n = nodeAt(w.a); join(w.n, nodeAt(w.b)); sheet.items.push([w, w.n]); }
@@ -331,6 +363,7 @@
       const onSheet = (text) => byName(`${path} ${text}`);
       const buses = []; // { node, members: [{ short, node }] }
       const addBus = (n, text, members, global) => {
+        spend(members.length);
         const full = members.map((m) => ({ short: m, n: onSheet(m) }));
         full.vector = /\]$/.test(text);
         if (global) for (const m of full) join(m.n, byName(m.short));
@@ -342,8 +375,8 @@
       };
 
       for (const l of file.labels) {
-        const text = escape(expand(l.text)).replace(/^\{slash\}/, "{slash}");
-        const members = busMembers(text, shared);
+        const text = escape(expand(l.text));
+        const members = membersOf(text);
         const global = l.kind === "global_label";
         const name = global ? text : local(text);
         const n = attach(l, Boolean(members));
@@ -363,7 +396,10 @@
         if (!s.lib) continue;
         const inst = s.instances.get(path) ?? {};
         const reference = inst.reference ?? s.reference, unit = inst.unit || s.unit || 1;
+        spendPairs(s.lib.pins.length);
         const mine = s.lib.pins.filter((p) => (!p.unit || p.unit === unit) && (!p.style || p.style === s.style));
+        spend(mine.length);
+        spendPairs(mine.length * (mine.length + file.noConnects.length));
         const token = s.lib.multi ? reference + unitName(unit) : reference;
         for (const p of mine) {
           const pos = place(p, s.node);
@@ -400,7 +436,8 @@
         const sub = visit(normalize(base + child.file.replace(/\\/g, "/")), `${path}/${child.uuid}`, childName, depth + 1, [...stack, fileName]);
         for (const pin of child.pins) {
           const text = escape(expand(pin.text));
-          const members = busMembers(text, shared);
+          const members = membersOf(text);
+          if (members) spend(members.length);
           const n = attach(pin, Boolean(members));
           // KiCanvas draws sheet pins as labels without an id, so list them by position as well.
           sheet.items.push([pin, n], [{ ...pin, uuid: `@${pin.x.toFixed(3)},${pin.y.toFixed(3)}` }, n]);
@@ -415,7 +452,9 @@
         const onBus = touching(file.buses, f).length > 0;
         info[find(attach(f, onBus))].classes.push(...f.classes);
         for (const area of file.areas) {
+          spendPairs(area.length);
           if (!area.some((a, i) => onSegment(f, a, area[(i + 1) % area.length]))) continue;
+          spendPairs(area.length * (file.wires.length + file.buses.length + file.labels.length));
           for (const w of [...file.wires, ...file.buses]) if (crosses(w.a, w.b, area)) info[find(w.n)].classes.push(...f.classes);
           for (const l of file.labels) if (inside(l, area)) info[find(attach(l, false))].classes.push(...f.classes);
         }
@@ -430,12 +469,14 @@
 
     // Members of buses that are wired together are the same nets.
     const joinMembers = (a, b) => {
+      spend(a.length + b.length);
       const tail = (m) => m.short.slice(m.short.lastIndexOf(".") + 1);
       if (a.vector && b.vector && a.length === b.length) return a.forEach((m, i) => join(m.n, b[i].n));
       const names = new Map(b.map((m) => [tail(m), m]));
       for (const m of a) { const other = names.get(tail(m)); if (other) join(m.n, other.n); }
     };
     for (const { n, port, buses } of links) {
+      spendPairs(buses.length);
       for (const bus of buses) if (find(bus.n) === find(n)) joinMembers(bus.members, port.members);
     }
     // A bus that only passes through a sheet has no label there: its ends meet through the wire.
@@ -477,7 +518,7 @@
     for (const g of groups.values()) {
       if (!g.classes.length || !g.net) continue;
       classes?.assign(g.net, g.classes);
-      for (const m of busMembers(g.net, shared) ?? []) classes?.assign(m, g.classes);
+      for (const m of membersOf(g.net) ?? []) classes?.assign(m, g.classes);
     }
 
     const netOf = (n) => groups.get(find(n)).net;
@@ -516,15 +557,6 @@
     if (!m) return number;
     return m[1].split(",").map((p) => p.trim().split("-")[0])
       .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))[0];
-  }
-
-  function normalize(path) {
-    const out = [];
-    for (const p of path.split("/")) {
-      if (p === ".." && out.length && out.at(-1) !== "..") out.pop();
-      else if (p && p !== ".") out.push(p);
-    }
-    return out.join("/");
   }
 
   const api = { NetClasses, busMembers, connect, parseColor };

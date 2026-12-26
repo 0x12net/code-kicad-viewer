@@ -1,6 +1,8 @@
 // Mouse and keyboard control as in KiCad (default settings), on top of a KiCanvas viewer.
 "use strict";
 (() => {
+  const { copperOrder } = globalThis.KicadCommon;
+
   // KiCanvas reads its theme from here when it starts; a theme picked in its settings is kept.
   if (localStorage.getItem("kc:prefs:theme") === null) {
     localStorage.setItem("kc:prefs:theme", JSON.stringify({ val: "kicad" }));
@@ -100,8 +102,7 @@
   const isBoard = () => shown.app.localName === "kc-board-app";
   const copper = () => shown.app.viewer.document.layers
     .map((l) => l.canonical_name).filter((n) => /\.Cu$/.test(n))
-    .sort((a, b) => order(a) - order(b));
-  const order = (n) => (n === "F.Cu" ? 0 : n === "B.Cu" ? 99 : +/\d+/.exec(n)[0]);
+    .sort((a, b) => copperOrder(a) - copperOrder(b));
 
   function applyLayer() {
     const { viewer } = shown.app;
