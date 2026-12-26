@@ -55,6 +55,8 @@ A symbol looks as in the symbol editor of KiCad: every pin shows its electrical 
 The buttons on the right open two panels, *Symbols* with the searchable list of the library and *Properties*,
 which is open at first. Drag the edge of the panel to resize it; the width is remembered.
 
+In a folder library (`.kicad_symdir`) the parent of a derived symbol is read from its own file next to the opened one.
+
 The pins listed in *Properties*, also for a symbol of a schematic, come with their electrical types.
 
 ## Net class colours

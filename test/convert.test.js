@@ -51,6 +51,37 @@ test("a derived symbol keeps the parent body, every unit and its own value", () 
   assert.ok(view.w > 10 && view.h > 10);
 });
 
+test("D-09: parents of derived symbols are read from their own files", async () => {
+  const lib = (body) => `(kicad_symbol_lib ${body})`;
+  const folder = {
+    "B.kicad_sym": lib('(symbol "B" (extends "C"))'),
+    "C.kicad_sym": lib('(symbol "C" (extends "A") (symbol "C_1_1" (pin input line (at 0 0 0) (number "1"))))'), // back to the start
+  };
+  const asked = [];
+  const read = async (name) => { asked.push(name); return folder[name]; };
+  const names = async (text) => (await c.readParents(text, read)).map((f) => f.name);
+  assert.deepEqual(await names(lib('(symbol "A" (property "Note" "(extends \\"X\\")") (extends "B"))')), ["B.kicad_sym", "C.kicad_sym"]);
+  assert.deepEqual(asked, ["B.kicad_sym", "C.kicad_sym"]);
+  asked.length = 0;
+  assert.deepEqual(await names(lib('(symbol "A" (extends "Gone")) (symbol "D" (extends "A")) (symbol "E" (extends "../C"))')), []);
+  assert.deepEqual(asked, ["Gone.kicad_sym"]);
+});
+
+test("a broken parent file does not affect the other symbols, and reading has a limit", async () => {
+  const good = '(kicad_symbol_lib (symbol "Good" (symbol "Good_1_1" (pin input line (at 0 0 0) (number "7")))))';
+  const read = async (name) => ({ "Good.kicad_sym": good, "Bad.kicad_sym": good.slice(0, -5) })[name];
+  const own = '(kicad_symbol_lib (symbol "Y" (extends "Bad")) (symbol "X" (extends "Good")))';
+  const files = await c.readParents(own, read);
+  assert.deepEqual(files.map((f) => f.name), ["Good.kicad_sym"]);
+  const library = new Map([...c.indexSymbols(files[0].text), ...c.indexSymbols(own)]);
+  assert.match(c.wrapSymbol(library, "X").text, /\(pin "7"\)/);
+  assert.throws(() => c.wrapSymbol(library, "Y"), /"Bad" is not in this library, or its file is incomplete/);
+  let reads = 0;
+  const many = Array.from({ length: 5000 }, (_, i) => `(symbol "S${i}" (extends "P${i}"))`).join("");
+  await c.readParents(`(kicad_symbol_lib ${many})`, async () => { reads++; });
+  assert.equal(reads, 200);
+});
+
 test("circular and broken input is reported", () => {
   assert.throws(() => c.wrapSymbol(c.indexSymbols(LIB), "Loop"), /extends itself/);
   assert.throws(() => c.indexSymbols("(kicad_symbol_lib (symbol"), /incomplete/);

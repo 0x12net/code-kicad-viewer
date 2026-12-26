@@ -179,12 +179,42 @@
     return symbols;
   }
 
+  const MAX_PARENTS = 200; // files read for one library, each is also watched
+
+  /**
+   * In a folder library (.kicad_symdir) every symbol has a file of its own, so the parent of a derived symbol
+   * is in another one. `read(file)` gives the text of a file of that folder, or undefined. Files that are
+   * missing or incomplete are left out: the other symbols do not need them.
+   */
+  async function readParents(text, read) {
+    const known = new Set(), files = [];
+    const libraries = [indexSymbols(text)];
+    let left = MAX_PARENTS;
+    for (const symbols of libraries) {
+      for (const name of symbols.keys()) known.add(name);
+      for (const raw of symbols.values()) {
+        const re = new RegExp(`${STRING}|\\(\\s*extends\\s+(${STRING}|[^\\s()"]+)`, "g");
+        const parent = [...raw.matchAll(re)].find((m) => m[1])?.[1];
+        const name = parent?.[0] === '"' ? unquote(parent) : parent;
+        if (name === undefined || known.has(name) || /[\\/]/.test(name)) continue; // never leave the folder
+        if (left-- === 0) return files;
+        known.add(name);
+        const file = `${name}.kicad_sym`;
+        const found = await read(file);
+        if (found === undefined) continue;
+        try { libraries.push(indexSymbols(found)); } catch { continue; }
+        files.push({ name: file, text: found });
+      }
+    }
+    return files;
+  }
+
   /** Resolve `extends`: a derived symbol takes the body of its parent and overrides properties. */
   function flatten(symbols, name, seen = new Set()) {
     if (seen.has(name)) throw new Error(`Symbol "${name}" extends itself`);
     seen.add(name);
     const raw = symbols.get(name);
-    if (!raw) throw new Error(`Symbol "${name}" is not in this library`);
+    if (!raw) throw new Error(`Symbol "${name}" is not in this library, or its file is incomplete`);
     const node = parse(raw);
     const parent = one(node, "extends")?.[1];
     const own = new Map(all(node, "property").map((p) => [p[1], p]));
@@ -261,7 +291,7 @@ ${[...pins].map((n) => `(pin ${quote(n)})`).join(" ")})`);
     };
   }
 
-  const api = { parse, checkComplete, sheetFiles, dropHideNo, adaptBoard, wrapFootprint, indexSymbols, wrapSymbol };
+  const api = { parse, checkComplete, sheetFiles, dropHideNo, adaptBoard, wrapFootprint, indexSymbols, readParents, wrapSymbol };
   if (typeof module !== "undefined") module.exports = api;
   else globalThis.KicadConvert = api;
 })();

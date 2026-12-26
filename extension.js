@@ -2,7 +2,7 @@
 const vscode = require("vscode");
 const path = require("path");
 const crypto = require("crypto");
-const { sheetFiles } = require("./media/convert.js");
+const { sheetFiles, readParents } = require("./media/convert.js");
 const { decode } = require("./media/csv.js");
 
 const VIEW_TYPE = "kicadViewer.view";
@@ -111,11 +111,28 @@ async function readSheets(base, root) {
   return { files, uris };
 }
 
+/** Read a symbol library and the files with the parents of its symbols. */
+async function readLibrary(base, uri) {
+  const files = [{ name: path.posix.basename(uri.path), text: await read(uri) }];
+  const uris = [uri];
+  try {
+    files.push(...await readParents(files[0].text, async (name) => {
+      const parent = vscode.Uri.joinPath(base, name);
+      uris.push(parent); // watched even when missing, so it appears once created
+      try { return await read(parent); } catch { return undefined; }
+    }));
+  } catch {
+    // An incomplete file: the viewer tells the reason.
+  }
+  return { files, uris };
+}
+
 /** Read what is needed to show the document. */
 async function collect(uri) {
   const base = vscode.Uri.joinPath(uri, "..");
   const root = path.posix.basename(uri.path);
   const isSchematic = root.endsWith(".kicad_sch");
+  if (root.endsWith(".kicad_sym")) return readLibrary(base, uri);
   const { files, uris } = isSchematic ? await readSheets(base, root)
     : { files: [{ name: root, text: await read(uri) }], uris: [uri] };
   if (!isSchematic && !root.endsWith(".kicad_pcb")) return { files, uris };

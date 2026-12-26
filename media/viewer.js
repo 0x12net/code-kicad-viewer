@@ -7,7 +7,8 @@
 
   let current = null; // { embed, app, key }
   let pending = null;
-  let symbols = null;
+  let symbols = null; // of the opened file, name -> source
+  let library = null; // the same and their parents from other files
   let selected = vscode.getState()?.symbol;
 
   const say = (text) => { message.textContent = text ?? ""; message.hidden = !text; };
@@ -175,7 +176,7 @@
       row.setAttribute("aria-selected", String(on));
       if (on) row.scrollIntoView({ block: "nearest" });
     }
-    const { text, view } = convert.wrapSymbol(symbols, name);
+    const { text, view } = convert.wrapSymbol(library, name);
     return show([{ name: "symbol.kicad_sch", text }], { view, key: `symbol:${name}` });
   }
 
@@ -183,7 +184,9 @@
     const { name, text } = files[0];
     const ext = name.slice(name.lastIndexOf(".") + 1);
     if (ext === "kicad_sym") {
-      symbols = convert.indexSymbols(text);
+      const own = convert.indexSymbols(text);
+      library = new Map([...files.slice(1).flatMap((f) => [...convert.indexSymbols(f.text)]), ...own]);
+      symbols = own;
       if (!symbols.has(selected)) selected = symbols.keys().next().value;
       renderList();
       if (selected === undefined) return say("This library has no symbols.");

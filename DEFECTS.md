@@ -15,6 +15,15 @@ Format:
 
 ---
 
+## D-10 [ ] extension.js: a schematic with very many sub-sheet names makes as many reads and watchers
+- found: 2026-12-26, task 7.1 (review, by reading the code) | repro: a sheet that names 50000 missing files
+- expected / actual: a limit / `readSheets` reads and watches every one
+
+## D-09 [x] extension.js: a derived symbol of a folder library does not open
+- found: 2026-12-26, owner | repro: a `.kicad_symdir` with `B.kicad_sym` that extends `A` of `A.kicad_sym`
+- expected / actual: the symbol / `Symbol "A" is not in this library`
+- fix: task 7.1, test "D-09: parents of derived symbols are read from their own files"
+
 ## D-08 [ ] media/kicanvas.js: pin names and numbers of a schematic have the colour of the pin
 - found: 2026-12-26, task 5.2 | repro: any schematic, compare with KiCad
 - expected / actual: teal names, light red numbers / both dark red. Symbol
