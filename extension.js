@@ -184,7 +184,7 @@ async function readSettings(dir, name, opened, isSchematic) {
 const VIEWER_PAGE = {
   style: "viewer.css",
   csp: (source) => `; font-src ${source}; img-src ${source} data: blob:`,
-  scripts: ["common.js", "convert.js", "board-view.js", "board-net.js", "panel.js", "objects.js", "bom.js", "bom-panel.js",
+  scripts: ["common.js", "convert.js", "board-view.js", "board-net.js", "panel.js", "objects.js", "symbols.js", "bom.js", "bom-panel.js",
     "controls.js", "themes.js", "nets.js", "classes.js", "colors.js", "viewer.js", "kicanvas.js"],
   body: `<aside id="side" hidden><input id="search" type="search" placeholder="Search symbols"><div id="list" role="listbox" tabindex="0"></div></aside>
 <div id="stage"></div>

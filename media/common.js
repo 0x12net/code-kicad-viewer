@@ -83,6 +83,17 @@
     return out.join("/");
   }
 
+  // Electrical types of pins as the symbol editor of KiCad names them.
+  const PIN_TYPES = new Map(Object.entries({
+    input: "Input", output: "Output", bidirectional: "Bidirectional", tri_state: "Tri-state", passive: "Passive",
+    free: "Free", unspecified: "Unspecified", power_in: "Power input", power_out: "Power output",
+    open_collector: "Open collector", open_emitter: "Open emitter", no_connect: "Unconnected",
+  }));
+  const pinType = (type) => PIN_TYPES.get(type) ?? type;
+  /** Height of the type for the height of the pin name, and its distance from the end of the pin, in mm. */
+  const pinTypeSize = (name) => Math.max(name * 0.75, 0.7);
+  const PIN_TYPE_GAP = 0.8;
+
   /** Place of a copper layer from the front to the back. */
   const copperOrder = (name) => (name === "F.Cu" ? 0 : name === "B.Cu" ? 99 : Number(/\d+/.exec(name)?.[0]));
 
@@ -112,7 +123,7 @@
     return () => run();
   }
 
-  const api = { all, one, val, wildcard, expression, normalize, copperOrder, budget, SHEET_COST, once };
+  const api = { all, one, val, wildcard, expression, normalize, pinType, pinTypeSize, PIN_TYPE_GAP, copperOrder, budget, SHEET_COST, once };
   if (typeof module !== "undefined") module.exports = api;
   else globalThis.KicadCommon = api;
 })();

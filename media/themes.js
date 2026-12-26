@@ -30,6 +30,7 @@
         "net_name": "rgb(198, 120, 221)",
         "no_connect": "rgb(97, 175, 239)",
         "note": "rgb(97, 175, 239)",
+        "private_note": "rgb(97, 175, 239)",
         "pin": "rgb(224, 108, 117)",
         "pin_name": "rgb(152, 195, 121)",
         "pin_number": "rgb(224, 108, 117)",
@@ -56,10 +57,14 @@
   }
 
   // Called by KiCanvas, see scripts/patch-kicanvas.js.
-  globalThis.KicadThemes = (base) => Object.entries(THEMES).map(([name, theme]) => ({
-    name,
-    friendly_name: theme.title,
-    board: base.board,
-    schematic: merge(base.schematic, theme.schematic),
-  }));
+  globalThis.KicadThemes = (base) => {
+    // A colour of KiCad that KiCanvas does not know: electrical types of pins.
+    base.schematic.private_note = base.schematic.background.constructor.from_css("rgb(72, 72, 255)");
+    return Object.entries(THEMES).map(([name, theme]) => ({
+      name,
+      friendly_name: theme.title,
+      board: base.board,
+      schematic: merge(base.schematic, theme.schematic),
+    }));
+  };
 })();

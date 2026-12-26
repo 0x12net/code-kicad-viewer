@@ -193,10 +193,8 @@
   // --- input ---------------------------------------------------------------
 
   function find() {
-    if (globalThis.KicadBom.focus(shown.app)) return;
+    if (globalThis.KicadBom.focus(shown.app) || globalThis.KicadSymbols.focus(shown.app)) return;
     const panel = isBoard() ? "footprints" : "symbols";
-    const search = document.getElementById("search");
-    if (search.offsetParent) return search.focus();
     if (!shown.view) shown.app.change_activity(panel); // one footprint needs no list
   }
 

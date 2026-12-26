@@ -95,7 +95,7 @@
   /** A symbol or footprint shown alone: only the buttons that make sense, and its properties at once. */
   function attachSingle(app) {
     const bar = app.shadowRoot.querySelector("kc-ui-activity-side-bar")?.shadowRoot;
-    for (const name of ["footprints", "nets", "net classes", "board info", "symbols", "info"]) {
+    for (const name of ["footprints", "nets", "net classes", "board info", "info"]) {
       bar?.querySelector(`kc-ui-button[name="${name}"]`)?.remove();
     }
     const { document: shown } = app.viewer;

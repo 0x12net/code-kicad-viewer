@@ -15,6 +15,11 @@ Format:
 
 ---
 
+## D-08 [ ] media/kicanvas.js: pin names and numbers of a schematic have the colour of the pin
+- found: 2026-12-26, task 5.2 | repro: any schematic, compare with KiCad
+- expected / actual: teal names, light red numbers / both dark red. Symbol
+  libraries are right since task 5.2 (`media/symbols.js`)
+
 ## D-07 [ ] media/common.js: very many or very long patterns and names take seconds
 - found: 2026-12-26, task 4.7 | repro: pattern `a*a*a*b` and 2000 nets of 170 letters; or a
   wildcard of 40000 letters and a name of 80000

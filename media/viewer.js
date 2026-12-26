@@ -14,6 +14,7 @@
   const fail = (e) => {
     pending?.remove();
     pending = null;
+    if (symbols && !current) side.hidden = false; // another symbol can still be chosen
     say(`Cannot display this file.\n${e?.message ?? e}`);
   };
 
@@ -81,6 +82,7 @@
     const repaint = [
       globalThis.KicadBoardView.install(app), // first, so that net class colours apply to it
       globalThis.KicadObjects.install(app),
+      view && isSchematic && globalThis.KicadSymbols.install(app),
       !view && globalThis.KicadColors.install(app, project, files, current?.key === key),
       !view && globalThis.KicadPanel.install(app),
     ].some(Boolean);
@@ -92,6 +94,15 @@
       app.project.set_active_page(pagePath);
       const page = app.project.page_by_path(pagePath);
       if (!(await until(() => loadedPage(page), embed))) return;
+    }
+    let focused; // in the list, before it was hidden
+    if (view && isSchematic) {
+      const inUse = !current && !side.hidden; // no symbol could be shown so far
+      if (inUse) {
+        focused = document.activeElement;
+        side.hidden = true; // it moves into the side bar, so frame the symbol without it
+      }
+      globalThis.KicadSymbols.arrange(app, current?.app, inUse ? "symbols" : "properties");
     }
     await frame();
     await frame();
@@ -126,10 +137,13 @@
       if (old.flipped !== camera.flipped) viewer.flip_view(); // texts have to turn as well
     }
     viewer.draw();
-    current?.embed.remove();
+    const old = current?.embed;
     current = { embed, app, key };
     pending = null;
     embed.classList.remove("pending");
+    // While the old one is still there: the list keeps its focus and place.
+    if (view && isSchematic) globalThis.KicadSymbols.attach(app, side, focused);
+    old?.remove();
     // The place of a symbol or footprint shown alone means nothing.
     if (view) globalThis.KicadPanel.attachSingle(app);
     else globalThis.KicadPanel.attach(app);
@@ -170,7 +184,6 @@
     const ext = name.slice(name.lastIndexOf(".") + 1);
     if (ext === "kicad_sym") {
       symbols = convert.indexSymbols(text);
-      side.hidden = false;
       if (!symbols.has(selected)) selected = symbols.keys().next().value;
       renderList();
       if (selected === undefined) return say("This library has no symbols.");

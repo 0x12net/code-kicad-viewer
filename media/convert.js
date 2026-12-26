@@ -1,7 +1,7 @@
 // Turns KiCad files into documents KiCanvas can draw. Runs in the webview and in Node.
 "use strict";
 (() => {
-  const { all, one } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
+  const { all, one, pinType, pinTypeSize, PIN_TYPE_GAP } = typeof module !== "undefined" ? require("./common.js") : globalThis.KicadCommon;
   const STRING = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
   const quote = (s) => `"${String(s).replace(/[\\"]/g, "\\$&").replace(/\n/g, "\\n")}"`;
   const unquote = (s) => s.slice(1, -1).replace(/\\([\s\S])/g, (_, c) => (c === "n" ? "\n" : c));
@@ -105,6 +105,19 @@
     }
   }
 
+  /** The end of a pin and the electrical type next to it, which symbols.js draws. */
+  function addPin(box, pin) {
+    const at = one(pin, "at");
+    if (!at) return;
+    box.add(at[1], at[2], 1.27);
+    if (isHidden(pin)) return;
+    const font = one(one(one(pin, "name") ?? [], "effects") ?? [], "font") ?? [];
+    const size = pinTypeSize(+(one(font, "size")?.[1] ?? 1.27));
+    const length = PIN_TYPE_GAP + pinType(String(pin[1])).length * size * 0.8;
+    const angle = (+(at[3] ?? 0) * Math.PI) / 180; // towards the body
+    box.add(at[1] - Math.cos(angle) * length, at[2] - Math.sin(angle) * length, size / 2);
+  }
+
   function addShape(box, s) {
     const center = one(s, "center");
     if (center) {
@@ -201,8 +214,7 @@
         if ((s.unit && s.unit !== unit) || (s.style && s.style !== style)) continue;
         for (const c of s.node.filter((n) => Array.isArray(n))) {
           if (c[0] === "pin") {
-            const at = one(c, "at");
-            if (at) box.add(at[1], at[2], 1.27);
+            addPin(box, c);
             pins.add(one(c, "number")?.[1] ?? "");
           } else if (c[0] === "text") addText(box, c[1], c);
           else addShape(box, c);

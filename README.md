@@ -10,7 +10,7 @@ Compact, offline, read-only viewer for KiCad files and CSV tables in Code (Code 
 |---|---|
 | `.kicad_sch` | Schematic with its sub-sheets (folder icon on the right) |
 | `.kicad_pcb` | Board with layers, footprints and nets |
-| `.kicad_sym` | Searchable symbol list; every unit and body style of the selected symbol |
+| `.kicad_sym` | Every unit and body style of a symbol, with the [electrical types of its pins](#symbol-libraries) |
 | `.kicad_mod` | Footprint with its layers |
 | `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [how to edit as text](#csv-tables) |
 
@@ -48,6 +48,14 @@ These choices are remembered by Code for this viewer, for all windows; they are 
 | PgUp, PgDn | Schematic: previous, next sheet |
 | Double click / Alt+Backspace | Schematic: enter / leave a sheet |
 | Alt+Left, Alt+Right | Schematic: back, forward |
+
+## Symbol libraries
+
+A symbol looks as in the symbol editor of KiCad: every pin shows its electrical type; hidden fields and pins are not drawn.
+The buttons on the right open two panels, *Symbols* with the searchable list of the library and *Properties*,
+which is open at first. Drag the edge of the panel to resize it; the width is remembered.
+
+The pins listed in *Properties*, also for a symbol of a schematic, come with their electrical types.
 
 ## Net class colours
 
