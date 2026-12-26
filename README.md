@@ -52,8 +52,8 @@ These choices are remembered by Code for this viewer, for all windows; they are 
 ## Symbol libraries
 
 A symbol looks as in the symbol editor of KiCad: every pin shows its electrical type; hidden fields and pins are not drawn.
-The buttons on the right open two panels, *Symbols* with the searchable list of the library and *Properties*,
-which is open at first. Drag the edge of the panel to resize it; the width is remembered.
+The buttons on the right open two panels, *Symbols* with the searchable list of the library and *Properties*.
+A library with several symbols opens with the list, a single symbol with its properties. Drag the edge of the panel to resize it; the width is remembered.
 
 In a folder library (`.kicad_symdir`) the parent of a derived symbol is read from its own file next to the opened one.
 

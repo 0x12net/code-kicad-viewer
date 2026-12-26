@@ -23,6 +23,17 @@ test("(hide no) is dropped outside strings only", () => {
   assert.equal(c.dropHideNo(`(a "(hide no)" (hide no) (hide yes))`), `(a "(hide no)"  (hide yes))`);
 });
 
+test("D-11: a line without a colour of its own gets that of the theme", () => {
+  const line = (color) => `(polyline (stroke (width 0.3) (type default) ${color}) (fill (type none)))`;
+  assert.equal(c.adaptSchematic(line("(color 0 0 0 0)")), "(polyline (stroke (width 0.3) (type default)) (fill (type none)))");
+  assert.equal(c.adaptSchematic("(stroke\n (width 0)\n (color 0 0 0 0)\n)"), "(stroke\n (width 0)\n)");
+  for (const text of [line("(color 0 0 0 1)"), line("(color 255 0 0 0.5)"), '(text "(stroke (color 0 0 0 0))")', "(fill (color 0 0 0 0))"]) {
+    assert.equal(c.adaptSchematic(text), text);
+  }
+  const { text } = c.wrapSymbol(c.indexSymbols(`(kicad_symbol_lib (symbol "C" (symbol "C_1_1" ${line("(color 0 0 0 0)")})))`), "C");
+  assert.doesNotMatch(text, /\(color/);
+});
+
 test("sub-sheet names are found in old and new spelling", () => {
   assert.deepEqual(c.sheetFiles(
     `(property "Sheetfile" "a.kicad_sch") (property "Sheet file" "sub/b.kicad_sch") (text "(property \\"Sheetfile\\" \\"no\\")")`),

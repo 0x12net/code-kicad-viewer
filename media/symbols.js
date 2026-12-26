@@ -30,12 +30,17 @@
     applied.set(bar, bar.style.width);
   }
 
+  const reveal = (side) => side.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+
   /** Another panel was opened. The list cannot scroll while it is closed, so it does now. */
   function onOpen(app, bar) {
     applyWidth(bar);
     if (shown?.app !== app || bar.activity !== "symbols") return;
-    shown.side.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+    reveal(shown.side);
   }
+
+  /** What a library opens with: the list when there is something to choose from, or when it is `inUse` already. */
+  const firstPanel = (count, inUse) => (inUse || count > 1 ? "symbols" : "properties");
 
   /** Open the panel that was open in the view before, or else `first`. Has to come before the view is framed. */
   function openPanel(app, before, first = "properties") {
@@ -61,6 +66,7 @@
     activity.replaceChildren(side);
     side.hidden = false;
     list.scrollTop = scrollTop;
+    reveal(side);
     if (side.contains(focused)) focused.focus({ preventScroll: true });
     shown = { app, side };
   }
@@ -141,7 +147,7 @@
     label.after(table);
   }
 
-  const api = { openPanel, arrange, attach, focus, keepWidth, install, extendProperties };
+  const api = { firstPanel, openPanel, arrange, attach, focus, keepWidth, install, extendProperties };
   if (typeof module !== "undefined") module.exports = api;
   else {
     globalThis.KicadSymbols = api;

@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, 
 globalThis.MutationObserver = class { constructor(run) { this.run = run; } observe(bar) { bar.changed = this.run; } };
 let painter;
 globalThis.KicadColors = { hook: (viewer, wrap) => { wrap({}, painter, "PinInstance"); wrap({}, {}, "Wire"); } };
-const { openPanel, arrange, attach, focus, keepWidth, install, extendProperties } = require("../media/symbols.js");
+const { firstPanel, openPanel, arrange, attach, focus, keepWidth, install, extendProperties } = require("../media/symbols.js");
 const { pinType } = require("../media/common.js");
 const c = require("../media/convert.js");
 
@@ -78,6 +78,13 @@ test("properties are open at first, then the panel of the symbol before", () => 
   assert.deepEqual([third.bar.activity, third.bar.style.width], [null, undefined]); // stays collapsed
 });
 
+test("a library of several symbols opens with the list, unless another panel was chosen", () => {
+  assert.deepEqual([firstPanel(1, false), firstPanel(2, false), firstPanel(1, true)], ["properties", "symbols", "symbols"]);
+  const before = app("properties"), next = app();
+  arrange(next, before, firstPanel(2, false));
+  assert.equal(next.bar.activity, "properties");
+});
+
 test("a footprint opens its properties too, and keeps the panel after a save", () => {
   const first = app("layers"), saved = app("layers");
   openPanel(first);
@@ -90,7 +97,7 @@ test("a footprint opens its properties too, and keeps the panel after a save", (
 test("the list keeps its place and focus in the next symbol", () => {
   const list = { scrollTop: 50, focus() { this.focused = true; } }, search = { focus() { this.focused = true; } };
   const side = { hidden: true, getRootNode: () => ({ activeElement: list }), contains: (e) => e === list,
-    querySelector: (id) => (id === "#list" ? list : search) };
+    querySelector: (id) => ({ "#list": list, "#search": search })[id] };
   const a = app("properties");
   a.slot.replaceChildren = function (...all) { this.children = all; list.scrollTop = 0; }; // as a browser does
   attach(a, side);
@@ -108,6 +115,8 @@ test("the list shows the selected symbol when it is opened, and only a drag stor
   const a = app();
   arrange(a);
   attach(a, side);
+  assert.equal(revealed, 1); // the list may be open already
+  revealed = 0;
   a.bar.changed();
   assert.equal(revealed, 0); // the properties are open
   a.change_activity("symbols");

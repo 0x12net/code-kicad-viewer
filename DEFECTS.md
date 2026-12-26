@@ -15,6 +15,11 @@ Format:
 
 ---
 
+## D-11 [x] media/convert.js: lines of symbols are blue instead of the outline colour
+- found: 2026-12-26, owner | repro: a symbol of KiCad 6 with `(stroke ... (color 0 0 0 0))`
+- expected / actual: dark red / `0 0 0 0` means "not set", KiCanvas draws it in the colour of notes
+- fix: task 8.2, test "D-11: a line without a colour of its own gets that of the theme"
+
 ## D-10 [ ] extension.js: a schematic with very many sub-sheet names makes as many reads and watchers
 - found: 2026-12-26, task 7.1 (review, by reading the code) | repro: a sheet that names 50000 missing files
 - expected / actual: a limit / `readSheets` reads and watches every one

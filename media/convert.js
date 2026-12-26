@@ -54,6 +54,14 @@
     return text.replace(new RegExp(`${STRING}|\\(\\s*hide\\s+no\\s*\\)`, "g"), (m) => (m[0] === '"' ? m : ""));
   }
 
+  /** `(color 0 0 0 0)` of a line means the colour of the theme; KiCanvas would draw it in that of notes. */
+  function dropUnsetColors(text) {
+    const re = new RegExp(`${STRING}|(\\(\\s*stroke(?:\\s*\\((?:width|type)\\s[^()"]*\\))*)\\s*\\(\\s*color(?:\\s+0){4}\\s*\\)`, "g");
+    return text.replace(re, (m, stroke) => stroke ?? m);
+  }
+
+  const adaptSchematic = (text) => dropUnsetColors(dropHideNo(text));
+
   /** KiCad 5 wrote %R and %V where later versions have variables. */
   function nameVariables(text) {
     const names = { R: '"${REFERENCE}"', V: '"${VALUE}"' };
@@ -285,13 +293,13 @@ ${[...pins].map((n) => `(pin ${quote(n)})`).join(" ")})`);
     const raw = (c) => (Array.isArray(c) ? c.raw : c);
     const lib = `(symbol "lib:symbol" ${body.map(raw).join("\n")}\n${[...props.values()].map(raw).join("\n")})`;
     return {
-      text: dropHideNo(`(kicad_sch (version 20231120) (generator "kicad-viewer") (uuid "00000000-0000-0000-0000-000000000000")
+      text: adaptSchematic(`(kicad_sch (version 20231120) (generator "kicad-viewer") (uuid "00000000-0000-0000-0000-000000000000")
 (paper "A4") (lib_symbols ${lib})\n${items.join("\n")}\n)`),
       view: total.view(2),
     };
   }
 
-  const api = { parse, checkComplete, sheetFiles, dropHideNo, adaptBoard, wrapFootprint, indexSymbols, readParents, wrapSymbol };
+  const api = { parse, checkComplete, sheetFiles, dropHideNo, adaptSchematic, adaptBoard, wrapFootprint, indexSymbols, readParents, wrapSymbol };
   if (typeof module !== "undefined") module.exports = api;
   else globalThis.KicadConvert = api;
 })();

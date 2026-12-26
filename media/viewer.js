@@ -103,7 +103,7 @@
         focused = document.activeElement;
         side.hidden = true; // it moves into the side bar, so frame the symbol without it
       }
-      globalThis.KicadSymbols.arrange(app, current?.app, inUse ? "symbols" : "properties");
+      globalThis.KicadSymbols.arrange(app, current?.app, globalThis.KicadSymbols.firstPanel(symbols.size, inUse));
     } else if (view) globalThis.KicadSymbols.openPanel(app, current?.app);
     await frame();
     await frame();
@@ -196,7 +196,7 @@
       const board = convert.wrapFootprint(text);
       return show([{ name: "footprint.kicad_pcb", text: board.text }], { view: board.view, key: name });
     }
-    const adapt = ext === "kicad_pcb" ? convert.adaptBoard : convert.dropHideNo;
+    const adapt = ext === "kicad_pcb" ? convert.adaptBoard : convert.adaptSchematic;
     return show(files.map((f) => ({ name: f.name, text: adapt(convert.checkComplete(f.text)) })), { key: name, project });
   }
 
