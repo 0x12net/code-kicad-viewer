@@ -138,8 +138,12 @@ their ends.
 
 ## Licenses
 
-MIT. Includes [KiCanvas](https://github.com/theacodes/kicanvas) (MIT, `media/kicanvas-LICENSE.md`)
-and a subset of [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0).
-The wDark theme is by Jan Vykydal (CC0 1.0).
-File icons are from [KiCad](https://gitlab.com/kicad/code/kicad), CC BY-SA 4.0 (`icons/LICENSE.md`).
-The screenshots in `docs/` show the `pic_programmer` demo of KiCad and are under CC BY-SA 4.0 like the demo.
+The extension is under the [MIT license](LICENSE). It includes work of others:
+
+| Part | Source | License |
+|---|---|---|
+| Drawing engine | [KiCanvas](https://github.com/theacodes/kicanvas) | [MIT](media/kicanvas-LICENSE.md) |
+| Button icons | [Material Symbols](https://github.com/google/material-design-icons), a subset | Apache 2.0 |
+| File icons | [KiCad](https://gitlab.com/kicad/code/kicad) | [CC BY-SA 4.0](icons/LICENSE.md) |
+| wDark theme | [Jan Vykydal](https://github.com/pointhi/kicad-color-schemes) | CC0 1.0 |
+| Screenshots | `pic_programmer` demo of [KiCad](https://gitlab.com/kicad/code/kicad) | CC BY-SA 4.0 |
