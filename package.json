@@ -82,7 +82,7 @@
             "filenamePattern": "*.tsv"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       }
     ],
     "languages": [

@@ -12,7 +12,7 @@ Compact, offline, read-only viewer for KiCad files and CSV tables in Code (Code 
 | `.kicad_pcb` | Board with layers, footprints and nets |
 | `.kicad_sym` | Searchable symbol list; every unit and body style of the selected symbol |
 | `.kicad_mod` | Footprint with its layers |
-| `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [opened on request](#csv-tables) |
+| `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [how to edit as text](#csv-tables) |
 
 The view reloads when the file is saved in KiCad and keeps the current sheet and zoom.
 KiCad and kicad-cli are not required. The extension is a viewer: it never writes any files.
@@ -78,13 +78,15 @@ Changes to the view last while the file is open; the project itself is never cha
 
 ## CSV tables
 
-BOM, position and other `.csv` and `.tsv` files can be opened as a table: *Open With… → CSV Table (KiCad Viewer)*.
+BOM, position and other `.csv` and `.tsv` files open as a table.
 The first row is the header; the delimiter and the encoding are found by themselves. Click a header to sort (`100n` comes before
 `4k7`), drag it to move the column, drag
-its edge to resize (double-click to fit). The filter at the bottom searches all columns. To always open them this way:
+its edge to resize (double-click to fit). The filter at the bottom searches all columns.
+
+The table is read-only. To edit a file, use *Open With… → Text Editor*; to always open such files as text:
 
 ```json
-"workbench.editorAssociations": { "*.csv": "kicadViewer.table", "*.tsv": "kicadViewer.table" }
+"workbench.editorAssociations": { "*.csv": "default", "*.tsv": "default" }
 ```
 
 ## Syntax highlighting
