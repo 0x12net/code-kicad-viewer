@@ -1,6 +1,6 @@
 # KiCad Viewer for Code
 
-Compact, offline, read-only viewer for KiCad files in Code (Code - OSS and its relatives).
+Compact, offline, read-only viewer for KiCad files and CSV tables in Code (Code - OSS and its relatives).
 
 ![A board with the layer list](docs/board.png)
 
@@ -12,6 +12,7 @@ Compact, offline, read-only viewer for KiCad files in Code (Code - OSS and its r
 | `.kicad_pcb` | Board with layers, footprints and nets |
 | `.kicad_sym` | Searchable symbol list; every unit and body style of the selected symbol |
 | `.kicad_mod` | Footprint with its layers |
+| `.csv`, `.tsv` | Table with sorting and a filter, for BOM and position files; [opened on request](#csv-tables) |
 
 The view reloads when the file is saved in KiCad and keeps the current sheet and zoom.
 KiCad and kicad-cli are not required. The extension is a viewer: it never writes any files.

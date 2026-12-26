@@ -1,7 +1,7 @@
 {
   "name": "code-kicad-viewer",
   "displayName": "KiCad Viewer for Code",
-  "description": "Compact offline viewer for KiCad schematics, boards, symbol libraries and footprints",
+  "description": "Compact offline viewer for KiCad schematics, boards, symbol libraries and footprints, and for CSV tables",
   "version": "0.0.0-dev",
   "icon": "logo.png",
   "publisher": "0x12net",
@@ -24,7 +24,10 @@
     "schematic",
     "pcb",
     "symbol",
-    "footprint"
+    "footprint",
+    "bom",
+    "csv",
+    "tsv"
   ],
   "main": "./extension.js",
   "activationEvents": [],
