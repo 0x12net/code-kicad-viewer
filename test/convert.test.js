@@ -52,7 +52,7 @@ test("library index lists symbols, not units", () => {
 });
 
 test("a derived symbol keeps the parent body, every unit and its own value", () => {
-  const { text, view } = c.wrapSymbol(c.indexSymbols(LIB), "Child");
+  const { text, view, origins } = c.wrapSymbol(c.indexSymbols(LIB), "Child");
   const sch = c.parse(text);
   const items = find(sch, "symbol");
   assert.deepEqual(items.map((i) => find(i, "unit")[0][1]), ["1", "2"]);
@@ -60,6 +60,8 @@ test("a derived symbol keeps the parent body, every unit and its own value", () 
   assert.equal(find(items[0], "property").find((p) => p[1] === "Value")[2], "Child");
   assert.equal(find(find(sch, "lib_symbols")[0][1], "symbol").length, 2);
   assert.ok(view.w > 10 && view.h > 10);
+  assert.deepEqual(origins, items.map((i) => find(i, "at")[0]).map(([, x, y]) => ({ x: +x, y: +y })));
+  assert.ok(origins.every(({ x, y }) => x > view.x && x < view.x + view.w && y > view.y && y < view.y + view.h));
 });
 
 test("D-09: parents of derived symbols are read from their own files", async () => {
@@ -103,10 +105,11 @@ test("circular and broken input is reported", () => {
   assert.throws(() => c.wrapFootprint("(kicad_pcb)"), /Not a KiCad footprint/);
 });
 
-test("a footprint becomes a board framed around its pads", () => {
-  const { text, view } = c.wrapFootprint(`(footprint "X" (pad "1" smd rect (at 10 0) (size 2 2) (layers "F.Cu")))`);
+test("a footprint becomes a board framed around its pads and origin", () => {
+  const { text, view, origins } = c.wrapFootprint(`(footprint "X" (pad "1" smd rect (at 10 0) (size 2 2) (layers "F.Cu")))`);
   assert.equal(find(c.parse(text), "footprint").length, 1);
-  assert.deepEqual(view, { x: 8, y: -2, w: 4, h: 4 });
+  assert.deepEqual(view, { x: -1, y: -2, w: 13, h: 4 });
+  assert.deepEqual(origins, [{ x: 0, y: 0 }]);
 });
 
 test("texts of KiCad 5 that stand for a field become variables", () => {

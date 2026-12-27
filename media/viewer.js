@@ -53,8 +53,8 @@
     };
   }
 
-  /** Draw documents; `view` frames a part of the sheet and hides the sheet border. */
-  async function show(files, { view, key, project }) {
+  /** Draw documents; `view` frames a part of the sheet and hides the sheet border, `origins` are marked. */
+  async function show(files, { view, origins, key, project }) {
     pending?.remove();
     const isSchematic = files[0].name.endsWith(".kicad_sch");
     globalThis.KicadClasses.prepare(project, key);
@@ -112,6 +112,7 @@
     const { viewer } = app;
     keepLayers(viewer);
     globalThis.KicadBoardNet.install(app, Boolean(keep));
+    if (origins) globalThis.KicadOrigin.install(app, origins); // last, to be on top of a highlighted net
     if (repaint) viewer.paint();
     const camera = viewer.viewport.camera;
     if (view) {
@@ -177,8 +178,8 @@
       row.setAttribute("aria-selected", String(on));
       if (on) row.scrollIntoView({ block: "nearest" });
     }
-    const { text, view } = convert.wrapSymbol(library, name);
-    return show([{ name: "symbol.kicad_sch", text }], { view, key: `symbol:${name}` });
+    const { text, view, origins } = convert.wrapSymbol(library, name);
+    return show([{ name: "symbol.kicad_sch", text }], { view, origins, key: `symbol:${name}` });
   }
 
   function open(files, project) {
@@ -195,7 +196,7 @@
     }
     if (ext === "kicad_mod") {
       const board = convert.wrapFootprint(text);
-      return show([{ name: "footprint.kicad_pcb", text: board.text }], { view: board.view, key: name });
+      return show([{ name: "footprint.kicad_pcb", text: board.text }], { view: board.view, origins: board.origins, key: name });
     }
     const adapt = ext === "kicad_pcb" ? convert.adaptBoard : convert.adaptSchematic;
     return show(files.map((f) => ({ name: f.name, text: adapt(convert.checkComplete(f.text)) })), { key: name, project });

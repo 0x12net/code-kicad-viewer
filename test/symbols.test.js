@@ -6,7 +6,7 @@ const stored = new Map();
 globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
 globalThis.MutationObserver = class { constructor(run) { this.run = run; } observe(bar) { bar.changed = this.run; } };
 let painter;
-globalThis.KicadColors = { hook: (viewer, wrap) => { wrap({}, painter, "PinInstance"); wrap({}, {}, "Wire"); } };
+globalThis.KicadColors = { hook: (viewer, wrap) => { wrap(painter.document ?? {}, painter, "PinInstance"); wrap({}, {}, "Wire"); } };
 const { firstPanel, openPanel, arrange, attach, focus, keepWidth, install, extendProperties } = require("../media/symbols.js");
 const { pinType } = require("../media/common.js");
 const c = require("../media/convert.js");
@@ -43,16 +43,30 @@ test("a pin shows name, number and type in their colours, the type pointing away
   assert.deepEqual(drawn.map(([text]) => text), ["circle", "SCL", "10", "Open collector"]);
 });
 
+test("hidden pins are drawn in the hidden colour, but not on top of another pin", () => {
+  const drawn = [], theme = { pin: "red", pin_name: "teal", hidden: "grey" }, document = { theme };
+  painter = { document, draw_name_and_number() {}, paint(layer, { number, definition }) {
+    if (!definition.hide) drawn.push([number, document.theme.pin, document.theme.pin_name]);
+  } };
+  install({ viewer: {} });
+  const pin = (number, x, rotation, hide) => ({ number, definition: { hide, at: { position: new Vec(x, 0), rotation } } });
+  const unit_pins = [pin("1", 0, 0, true), pin("2", 0, 0, false), pin("3", 5, 0, true), pin("4", 5, 0, true), pin("5", 5, 90, true),
+    pin("6", 9, 45, true), { number: "7", definition: { hide: true } }]; // the last two cannot be drawn
+  for (const p of unit_pins) painter.paint({}, Object.assign(p, { parent: { unit_pins } }));
+  assert.deepEqual(drawn, [["2", "red", "teal"], ["3", "grey", "grey"], ["5", "grey", "grey"]]);
+  assert.equal(document.theme, theme);
+  assert.deepEqual(unit_pins.map((p) => p.definition.hide), [true, false, true, true, true, true, true]);
+});
+
 test("an unknown type is shown as it is", () => {
   assert.deepEqual(["power_in", "constructor", "x"].map(pinType), ["Power input", "constructor", "x"]);
 });
 
-test("the view has room for the types of visible pins only", () => {
+test("the view has room for the types of all pins, also of hidden ones", () => {
   const view = (pin) => c.wrapSymbol(c.indexSymbols(`(kicad_symbol_lib (symbol "A" (symbol "A_1_1"
     (rectangle (start 0 5) (end 10 -5)) ${pin})))`), "A").view;
   const pin = (type, hide = "") => `(pin ${type} line ${hide} (at -5 0 0) (length 5) (name "A") (number "1"))`;
-  const hidden = view(pin("bidirectional", "(hide yes)"));
-  assert.ok(view(pin("bidirectional")).w > hidden.w + 8);
+  assert.deepEqual(view(pin("bidirectional", "(hide yes)")), view(pin("bidirectional")));
   assert.ok(view(pin("input")).w < view(pin("bidirectional")).w);
 });
 
@@ -141,11 +155,11 @@ test("the pin table gets the electrical types", () => {
   let table;
   const label = { get nextElementSibling() { return rows[0]; }, after: (e) => { table = e; } };
   const content = { querySelectorAll: () => [label] };
-  const unit_pins = [["2", "passive"], ["1", "power_in"]].map(([number, type]) => ({ number, definition: { type } }));
+  const unit_pins = [["2", "passive"], ["1", "power_in"]].map(([number, type]) => ({ number, definition: { type, hide: number === "2" } }));
   extendProperties(content, {}); // nothing selected
   extendProperties(content, { selected_item: { pins: [] } }); // a sheet
   assert.equal(table, undefined);
   extendProperties(content, { selected_item: { unit_pins } });
   assert.equal(table.tag, "div");
-  assert.deepEqual(cells, ["1", "VHV", "Power input", "2", "<b>", "Passive"]);
+  assert.deepEqual(cells, ["1", "VHV", "Power input", "2", "<b>", "Passive (hidden)"]);
 });

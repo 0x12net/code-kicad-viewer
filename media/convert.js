@@ -118,7 +118,6 @@
     const at = one(pin, "at");
     if (!at) return;
     box.add(at[1], at[2], 1.27);
-    if (isHidden(pin)) return;
     const font = one(one(one(pin, "name") ?? [], "effects") ?? [], "font") ?? [];
     const size = pinTypeSize(+(one(font, "size")?.[1] ?? 1.27));
     const length = PIN_TYPE_GAP + pinType(String(pin[1])).length * size * 0.8;
@@ -137,11 +136,13 @@
     for (const p of [...all(s, "start", "mid", "end"), ...all(one(s, "pts") ?? [], "xy")]) box.add(p[1], p[2]);
   }
 
-  /** Wrap a footprint into an otherwise empty board. */
+  /** Wrap a footprint into an otherwise empty board. `origins`: where its origin is, as for symbols. */
   function wrapFootprint(text) {
     const fp = parse(text);
     if (fp[0] !== "footprint" && fp[0] !== "module") throw new Error("Not a KiCad footprint file");
-    const box = new Box();
+    const box = new Box(), at = one(fp, "at");
+    const origin = { x: +(at?.[1] ?? 0), y: +(at?.[2] ?? 0) };
+    box.add(0, 0); // the origin is marked
     for (const s of fp.filter((c) => Array.isArray(c))) {
       if (/^fp_(line|rect|circle|arc|poly|curve)$/.test(s[0])) addShape(box, s);
       if (s[0] === "pad") {
@@ -159,11 +160,12 @@
     let n = 0;
     const layers = [...copper.map((l) => `(${n++} "${l}" signal)`), ...[...tech, ...user].map((l) => `(${n++} "${l}" user)`)];
     // Board footprints need a position; library files have none.
-    const body = one(fp, "at") ? fp.raw : fp.raw.replace(/\)$/, "(at 0 0))");
+    const body = at ? fp.raw : fp.raw.replace(/\)$/, "(at 0 0))");
     return {
       text: adaptBoard(`(kicad_pcb (version 20240108) (generator "kicad-viewer") (general (thickness 1.6))
 (paper "A4") (layers ${layers.join(" ")})\n${body.replace(/^\(\s*module\b/, "(footprint")}\n)`),
       view: box.view(1),
+      origins: [origin],
     };
   }
 
@@ -247,6 +249,7 @@
 
     const variants = styles.flatMap((style) => units.map((unit) => {
       const box = new Box();
+      box.add(0, 0); // the origin is marked
       const pins = new Set();
       for (const s of subs) {
         if ((s.unit && s.unit !== unit) || (s.style && s.style !== style)) continue;
@@ -266,13 +269,14 @@
     // Alternate body styles go on their own rows.
     const columns = styles.length > 1 ? units.length : Math.ceil(Math.sqrt(variants.length));
     const total = new Box();
-    const items = [];
+    const items = [], origins = [];
     let x = 0, y = 0, rowHeight = 0;
     variants.forEach(({ unit, style, box, pins }, i) => {
       if (i && i % columns === 0) { x = 0; y = snap(y + rowHeight + 10); rowHeight = 0; }
       const b = box.view(1);
       // Library Y points up, schematic Y points down.
       const ox = snap(x - b.x), oy = snap(y + b.y + b.h);
+      origins.push({ x: ox, y: oy });
       const num = (v) => +v.toFixed(4);
       const fields = [...props.values()].map((p) => {
         const at = one(p, "at") ?? ["at", 0, 0, 0];
@@ -296,6 +300,7 @@ ${[...pins].map((n) => `(pin ${quote(n)})`).join(" ")})`);
       text: adaptSchematic(`(kicad_sch (version 20231120) (generator "kicad-viewer") (uuid "00000000-0000-0000-0000-000000000000")
 (paper "A4") (lib_symbols ${lib})\n${items.join("\n")}\n)`),
       view: total.view(2),
+      origins,
     };
   }
 

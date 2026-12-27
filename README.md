@@ -51,13 +51,18 @@ These choices are remembered by Code for this viewer, for all windows; they are 
 
 ## Symbol libraries
 
-A symbol looks as in the symbol editor of KiCad: every pin shows its electrical type; hidden fields and pins are not drawn.
+A symbol looks as in the symbol editor of KiCad: every pin shows its electrical type, hidden pins have a colour of their own, hidden fields are not drawn.
+A hidden pin that lies on another pin is not drawn; *Properties* lists all pins and marks the hidden ones.
 The buttons on the right open two panels, *Symbols* with the searchable list of the library and *Properties*.
 A library with several symbols opens with the list, a single symbol with its properties. Drag the edge of the panel to resize it; the width is remembered.
 
 In a folder library (`.kicad_symdir`) the parent of a derived symbol is read from its own file next to the opened one.
 
 The pins listed in *Properties*, also for a symbol of a schematic, come with their electrical types.
+
+## Origin
+
+A small thin cross marks the origin of a symbol or footprint, on every unit of a symbol. It keeps its size at any zoom.
 
 ## 3D view
 

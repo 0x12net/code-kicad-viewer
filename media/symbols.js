@@ -103,10 +103,51 @@
     });
   }
 
+  /** KiCanvas fails on other pins. A hidden one must not keep the symbol from opening. */
+  const canDraw = ({ definition: { at } }) => Boolean(at?.position) && [0, 90, 180, 270].includes(at.rotation);
+
+  /**
+   * Hidden pins that are not drawn: broken ones, and those that lie on another pin. These are often
+   * a stack of the same net, whose texts would cover each other.
+   */
+  function skippedPins(pins) {
+    const skipped = new Set(), taken = new Set();
+    const placeOf = ({ definition: { at } }) => `${at?.position?.x} ${at?.position?.y} ${at?.rotation}`;
+    for (const pin of pins) if (!pin.definition.hide) taken.add(placeOf(pin));
+    for (const pin of pins) {
+      if (!pin.definition.hide) continue;
+      const place = placeOf(pin);
+      if (taken.has(place) || !canDraw(pin)) skipped.add(pin);
+      taken.add(place);
+    }
+    return skipped;
+  }
+
+  /** Draw hidden pins too, in the colour the theme has for hidden items. */
+  function showHidden(document, painter) {
+    const { paint } = painter;
+    const skipped = new WeakMap(); // symbol -> its skipped pins
+    painter.paint = function (layer, pin, ...rest) {
+      const { definition: def, parent } = pin;
+      if (!def.hide) return paint.call(this, layer, pin, ...rest);
+      if (!skipped.has(parent)) skipped.set(parent, skippedPins(parent.unit_pins));
+      if (skipped.get(parent).has(pin)) return;
+      const { theme } = document;
+      const colors = ["pin", "pin_name", "pin_number", "private_note"].map((key) => [key, { value: theme.hidden }]);
+      document.theme = Object.create(theme, Object.fromEntries(colors));
+      def.hide = false;
+      try { paint.call(this, layer, pin, ...rest); } finally {
+        def.hide = true;
+        document.theme = theme;
+      }
+    };
+  }
+
   /** Pins as in the symbol editor. Returns whether the viewer has to be painted again. */
   function install(app) {
     globalThis.KicadColors.hook(app.viewer, (document, painter, name) => {
       if (name !== "PinInstance") return;
+      showHidden(document, painter);
       const draw = painter.draw_name_and_number;
       // KiCanvas draws name and number in the colour of the pin.
       painter.draw_name_and_number = function (gfx, pin) {
@@ -132,12 +173,13 @@
     if (!item?.unit_pins) return;
     const label = [...content.querySelectorAll('kc-ui-property-list-item.label[name="Pins"]')].at(-1);
     if (!label) return;
-    const types = new Map(item.unit_pins.map((p) => [p.number, p.definition.type]));
+    const definitions = new Map(item.unit_pins.map((p) => [p.number, p.definition]));
     const table = document.createElement("div");
     table.style.cssText = "grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(4ch, 1fr) minmax(0, auto); gap: 1px;";
     for (let row; (row = label.nextElementSibling); row.remove()) {
-      const number = row.getAttribute("name");
-      for (const text of [number, row.textContent.trim(), pinType(types.get(number) ?? "")]) {
+      const number = row.getAttribute("name"), def = definitions.get(number);
+      const type = pinType(def?.type ?? "");
+      for (const text of [number, row.textContent.trim(), def?.hide ? `${type} (hidden)` : type]) {
         const cell = document.createElement("span");
         cell.textContent = cell.title = text;
         cell.style.cssText = "padding: 0.2em; background: var(--bg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all;";

@@ -15,6 +15,10 @@ Format:
 
 ---
 
+## D-12 [ ] media/convert.js: a footprint file with a position of its own is framed in the wrong place
+- found: 2026-12-27, task 10.2 (review, by reading the code) | repro: a `.kicad_mod` with `(at 100 50)`
+- expected / actual: the footprint is in view / the view is computed around 0,0, KiCanvas draws it at 100,50
+
 ## D-11 [x] media/convert.js: lines of symbols are blue instead of the outline colour
 - found: 2026-12-26, owner | repro: a symbol of KiCad 6 with `(stroke ... (color 0 0 0 0))`
 - expected / actual: dark red / `0 0 0 0` means "not set", KiCanvas draws it in the colour of notes
